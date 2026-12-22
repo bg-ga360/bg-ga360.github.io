@@ -9,8 +9,9 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 
-const APP_VERSION = "1.0";
+const APP_VERSION = "1.1";
 const CHANGELOG = [
+  ["1.1", "แก้ปัญหาขึ้นว่าไม่มีสิทธิ์หลังเพิ่งยืนยันอีเมล และเพิ่มปุ่มลองอีกครั้ง"],
   ["1.0", "เปิดใช้ติดตามงาน: สร้างและมอบงาน สถานะ รูปก่อน/หลัง ความเห็น หน้าประชุม แชร์ไป LINE บทบาท 4 แบบ ตั้งค่าสถานที่และแผนก Export"],
   ["0.1", "หน้าสมัคร ล็อกอิน ยืนยันอีเมล และลืมรหัสผ่าน"],
 ];
@@ -19,6 +20,7 @@ const HELP = [
     <li>เปิดอีเมล หาอีเมลจาก GA360 <b>ถ้าไม่เจอให้ดูใน Junk Email</b> แล้วกดลิงก์ยืนยัน</li>
     <li>กลับมาที่แอป กด <b>ยืนยันแล้ว ตรวจอีกครั้ง</b> แล้วรอผู้ดูแลอนุมัติ</li></ol>
     <p>ถ้าลิงก์บอกว่าหมดอายุหรือใช้แล้ว ให้ลองกดตรวจอีกครั้งก่อน ถ้ายังไม่ผ่านค่อยส่งอีเมลใหม่ · คนไม่มีอีเมลบริษัทให้แจ้งผู้ดูแลใส่อีเมลส่วนตัวในรายชื่อก่อน</p>`],
+  ["เปิดข้อมูลไม่ได้", `<p>กด <b>ลองอีกครั้ง</b> ถ้ายังไม่ได้ให้ออกจากระบบแล้วเข้าใหม่</p>`],
   ["ติดตั้งบนมือถือ", `<ul><li><b>Android:</b> เปิดด้วย Chrome กดจุด 3 จุด → เพิ่มลงในหน้าจอหลัก</li><li><b>iPhone:</b> เปิดด้วย Safari กดปุ่มแชร์ → เพิ่มไปยังหน้าจอโฮม</li></ul>`],
   ["บทบาท", `<ul><li><b>ผู้ดูแล:</b> ทำได้ทุกอย่าง อนุมัติคนเข้า ตั้งค่า และลบงาน</li>
     <li><b>หัวหน้า:</b> สร้างและมอบงาน แก้ได้เฉพาะงานที่ตัวเองสร้าง สั่ง หรือรับผิดชอบ และงานที่ยังรอมอบหมาย</li>
@@ -161,7 +163,7 @@ async function logout() {
 // me = users/{uid} · cfg = meta/config · ppl = meta/people.m · qs = งานจากแต่ละ query · done = งานที่เสร็จแยกตามเดือน
 const S = { me: undefined, cfg: null, ppl: {}, qs: [], done: {}, pend: [], err: "",
   f: { st: "open", loc: "", dept: "", to: "", txt: "", urg: false, more: false }, mine: "to", meet: "" };
-let tried = false, unMe = null, unData = [], dataKey = "";
+let starting = false, tried = false, unMe = null, unData = [], dataKey = "";
 const D = (...p) => doc(db, ...p);
 const uid = () => user.uid;
 const isAdmin = () => S.me?.role === "admin";
@@ -169,8 +171,14 @@ const lower = (s) => String(s || "").trim().toLowerCase();
 
 function stopData() { unMe?.(); unMe = null; unData.forEach((f) => f()); unData = []; dataKey = ""; Object.assign(S, { me: undefined, cfg: null, ppl: {}, qs: [], done: {}, pend: [], err: "" }); }
 
-function startMe() {
-  if (unMe) return;
+async function startMe() {
+  if (unMe || starting) return;
+  starting = true;
+  // บัตรผ่าน (token) อายุ 1 ชม. ใบที่ออกก่อนยืนยันอีเมลใช้เปิดข้อมูลไม่ได้ ต้องขอใบใหม่
+  try { if (!(await user.getIdTokenResult()).claims.email_verified) await user.getIdToken(true); }
+  catch (e) { S.err = errText(e); starting = false; return route(); }
+  starting = false;
+  if (!user || unMe) return;
   unMe = onSnapshot(D("users", uid()), async (s) => {
     if (!s.exists()) {
       if (s.metadata?.fromCache) return;
@@ -182,7 +190,7 @@ function startMe() {
     }
     S.me = s.data();
     ROLES[S.me.role] ? startData() : route();
-  }, (e) => { S.err = errText(e); route(); });
+  }, (e) => { unMe = null; S.err = errText(e); route(); });
 }
 
 function taskQueries(...w) {
@@ -659,7 +667,12 @@ function renderHelp() {
     <a href="#/">กลับ</a></section>`;
 }
 
-const loading = () => { view.innerHTML = `<p class="center muted">${S.err ? esc(S.err) : "กำลังโหลด…"}</p>`; };
+const loading = () => {
+  if (!S.err) { view.innerHTML = `<p class="center muted">กำลังโหลด…</p>`; return; }
+  view.innerHTML = `<section class="card auth"><h2>เปิดข้อมูลไม่ได้</h2><p>${esc(S.err)}</p><button class="btn pri" id="re">ลองอีกครั้ง</button><button class="btn" id="out">ออกจากระบบ</button></section>`;
+  $("#re").onclick = (e) => run(e.target, async () => { await user.getIdToken(true); stopData(); tried = false; route(); });
+  $("#out").onclick = logout;
+};
 function nav(h) {
   const on = !!user?.emailVerified && !!ROLES[S.me?.role];
   $("#nav").hidden = !on; if (!on) return;
@@ -677,7 +690,7 @@ function route() {
   if (!ready) return;
   if (!user) return ({ "#/signup": renderSignup, "#/forgot": renderForgot }[h] || renderLogin)();
   if (!user.emailVerified) return renderVerify();
-  if (S.me === undefined) { startMe(); return loading(); }
+  if (S.me === undefined) { if (!S.err) startMe(); return loading(); }
   if (!ROLES[S.me?.role]) return renderWait();
   if (!S.cfg || !S.qs.length) return loading();
   if (h.startsWith("#/t/")) return openTask(h.slice(4));
