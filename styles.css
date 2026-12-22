@@ -89,7 +89,6 @@ dialog{border:0;padding:0;color:var(--ink)}dialog::backdrop{background:rgba(31,2
 /* v1.3: ไอคอนเส้นสีเดียวกับธีม แทนอีโมจิ */
 .ic{width:24px;height:24px;display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
 .nav a{color:var(--pri)}
-.nav a span:not(:only-child){border-radius:6px}
-.nav a:not(.addb) span{padding:0 14px}
+.nav a:not(.addb) span{padding:0 14px;border-radius:6px}
 .nav a.on:not(.addb) span{background:var(--soft)}
 .th .ic{color:var(--pri)}
