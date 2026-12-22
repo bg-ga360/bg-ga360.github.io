@@ -1,7 +1,104 @@
 rules_version = '2';
-// v0.1: ยังไม่เปิดให้ใครอ่านหรือเขียนข้อมูล
+// GA360 v1.0 — คัดลอกไปวางใน Firebase Console > Firestore > Rules แล้วกด Publish
 service cloud.firestore {
   match /databases/{database}/documents {
-    match /{document=**} { allow read, write: if false; }
+
+    // ---------- ใครเป็นใคร ----------
+    function ok() { return request.auth != null && request.auth.token.email_verified == true; }
+    function uid() { return request.auth.uid; }
+    function me() { return get(/databases/$(database)/documents/users/$(request.auth.uid)).data; }
+    function cfg() { return get(/databases/$(database)/documents/meta/config).data; }
+    function isAdmin() { return ok() && me().role == 'admin'; }
+    function isMember() { return ok() && me().role in ['admin', 'head', 'exec', 'staff']; }
+
+    // ---------- สิทธิ์ต่องาน ----------
+    function canRead(d) {
+      return ok() && (me().role == 'admin'
+        || (d.lim == false && me().role in ['head', 'exec'])
+        || (d.lim == false && me().role == 'staff' && me().dept != '' && d.dept == me().dept)
+        || (uid() in d.see && me().role in ['head', 'exec', 'staff']));
+    }
+    function canEdit(d) {
+      return canRead(d) && (me().role == 'admin'
+        || (me().role == 'head' && (uid() in [d.by, d.to, d.cr] || d.to == ''))
+        || (me().role == 'staff' && (d.to == uid() || (d.cr == uid() && d.to == ''))));
+    }
+    function canComment(d) {
+      return canEdit(d) || (canRead(d) && me().role in ['head', 'exec']);
+    }
+
+    // สถานที่หรือแผนกที่จำกัดคนเห็น: งานต้องติดรายชื่อผู้มีสิทธิ์ตรงกับที่ตั้งไว้
+    function okLim(d) {
+      return d.loc in cfg().lim
+        ? (d.lim == true && d.see == cfg().lim[d.loc] && (me().role == 'admin' || uid() in d.see))
+        : (d.dept in cfg().lim
+          ? (d.lim == true && d.see == cfg().lim[d.dept] && (me().role == 'admin' || uid() in d.see))
+          : (d.lim == false && d.see.hasOnly([d.cr, d.by, d.to])));
+    }
+    function okTask(d) {
+      return d.t is string && d.t.size() > 0 && d.t.size() <= 200
+        && d.d.size() <= 4000 && d.why.size() <= 500 && d.th.size() < 12000
+        && d.st in ['new', 'doing', 'stuck', 'done'] && d.open == (d.st != 'done')
+        && d.ph.size() <= 8 && okLim(d);
+    }
+    function changed() { return request.resource.data.diff(resource.data).affectedKeys(); }
+
+    function staffUpdate(o, n) {
+      return n.by == o.by && (
+        (o.by == uid() && n.to in [uid(), ''] && n.dept == me().dept)
+        || (n.to == o.to && changed().hasOnly(['st', 'why', 'open', 'doneAt', 'doneMon', 'ph', 'th', 'cm', 'lc', 'up', 'upBy'])));
+    }
+
+    match /tasks/{id} {
+      allow read: if canRead(resource.data);
+      allow create: if isMember() && me().role != 'exec' && request.resource.data.cr == uid()
+        && okTask(request.resource.data)
+        && (me().role != 'staff' || (request.resource.data.by == uid()
+            && request.resource.data.to in [uid(), ''] && request.resource.data.dept == me().dept));
+      allow update: if (canEdit(resource.data) && okTask(request.resource.data)
+            && request.resource.data.cr == resource.data.cr && request.resource.data.at == resource.data.at
+            && (me().role != 'staff' || staffUpdate(resource.data, request.resource.data)))
+        || (canComment(resource.data) && changed().hasOnly(['cm', 'lc']));
+      allow delete: if isAdmin();
+
+      function parent() { return get(/databases/$(database)/documents/tasks/$(id)).data; }
+      function parentAfter() { return getAfter(/databases/$(database)/documents/tasks/$(id)).data; }
+
+      // ความเห็นและประวัติ: เพิ่มได้ แก้ไม่ได้
+      match /c/{cid} {
+        allow read: if canRead(parent());
+        allow create: if request.resource.data.by == uid() && request.resource.data.x.size() <= 2000
+          && (request.resource.data.k == 'c' ? canComment(parentAfter()) : (canEdit(parentAfter()) || canEdit(parent())));
+        allow delete: if isAdmin();
+      }
+      // รูป
+      match /p/{pid} {
+        allow read: if canRead(parent());
+        allow create: if request.resource.data.by == uid() && request.resource.data.b.size() < 500000
+          && canEdit(parentAfter());
+        allow delete: if isAdmin() || canEdit(parent());
+      }
+    }
+
+    // ---------- ผู้ใช้ ----------
+    match /users/{u} {
+      allow get: if ok() && (uid() == u || isAdmin());
+      allow list: if isAdmin();
+      allow create: if ok() && uid() == u
+        && request.resource.data.keys().hasOnly(['name', 'email', 'role', 'dept', 'at'])
+        && request.resource.data.email == request.auth.token.email
+        && request.resource.data.role == 'pending' && request.resource.data.dept == ''
+        && request.resource.data.name.size() <= 80
+        && (request.auth.token.email.lower().split('@')[1] in cfg().domains
+          || exists(/databases/$(database)/documents/invites/$(request.auth.token.email.lower())));
+      allow update, delete: if isAdmin();
+    }
+    match /meta/{m} {
+      allow read: if isMember();
+      allow write: if isAdmin();
+    }
+    match /invites/{e} {
+      allow read, write: if isAdmin();
+    }
   }
 }
