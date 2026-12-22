@@ -9,8 +9,9 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 
-const APP_VERSION = "1.2";
+const APP_VERSION = "1.3";
 const CHANGELOG = [
+  ["1.3", "ไอคอนเมนูด้านล่างเป็นสีน้ำเงินชุดเดียวกับธีม"],
   ["1.2", "เปลี่ยนสีหลักและไอคอนเป็นสีน้ำเงิน BG"],
   ["1.1", "แก้ปัญหาขึ้นว่าไม่มีสิทธิ์หลังเพิ่งยืนยันอีเมล และเพิ่มปุ่มลองอีกครั้ง"],
   ["1.0", "เปิดใช้ติดตามงาน: สร้างและมอบงาน สถานะ รูปก่อน/หลัง ความเห็น หน้าประชุม แชร์ไป LINE บทบาท 4 แบบ ตั้งค่าสถานที่และแผนก Export"],
@@ -322,7 +323,7 @@ async function saveStatus(t, st, why = "") {
 // ---------- หน้าแอป ----------
 const badge = (t) => `${t.urg && t.open ? `<b class="bd urg">ด่วน</b>` : ""}${late(t) ? `<b class="bd urg">เลยกำหนด</b>` : ""}<b class="bd ${t.st}">${ST[t.st]}</b>${t.lim ? `<b class="bd">🔒</b>` : ""}`;
 function rowHtml(t, showLoc) {
-  return `<a class="row" href="#/t/${t.id}"><span class="th">${t.th ? `<img src="${esc(t.th)}" alt="">` : "📋"}</span><span class="rt">
+  return `<a class="row" href="#/t/${t.id}"><span class="th">${t.th ? `<img src="${esc(t.th)}" alt="">` : `<svg class="ic" aria-hidden="true"><use href="#i-list"/></svg>`}</span><span class="rt">
     <span class="bds">${badge(t)}</span><span class="tt">${esc(t.t)}</span>
     <span class="sub">${showLoc ? esc(nm("locs", t.loc)) + " · " : ""}${t.to ? esc(who(t.to)) : "รอมอบหมาย"} · ${t.open ? fDate(t.due) : "เสร็จ " + fTime(t.doneAt)}</span>
     ${t.st === "stuck" && t.why ? `<span class="why">ติด: ${esc(t.why)}</span>` : ""}${t.lc ? `<span class="sub cl">💬 ${esc(who(t.lc.by))}: ${esc(t.lc.x)}</span>` : ""}</span></a>`;

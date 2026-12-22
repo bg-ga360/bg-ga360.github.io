@@ -86,3 +86,10 @@ dialog{border:0;padding:0;color:var(--ink)}dialog::backdrop{background:rgba(31,2
 .zoom{background:none;width:100vw;height:100vh;max-width:none;max-height:none}.zoom[open]{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:8px}
 .zoom img{max-width:100%;max-height:calc(100vh - 72px);object-fit:contain}.zoom .btn{width:auto;margin:0}
 @media (min-width:760px){.rows{grid-template-columns:1fr 1fr}.acts{grid-template-columns:repeat(4,1fr)}.seg.four{grid-template-columns:repeat(4,1fr)}}
+/* v1.3: ไอคอนเส้นสีเดียวกับธีม แทนอีโมจิ */
+.ic{width:24px;height:24px;display:block;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round}
+.nav a{color:var(--pri)}
+.nav a span:not(:only-child){border-radius:6px}
+.nav a:not(.addb) span{padding:0 14px}
+.nav a.on:not(.addb) span{background:var(--soft)}
+.th .ic{color:var(--pri)}
