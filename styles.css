@@ -1,0 +1,31 @@
+/* GA360 — มาตรฐานหน้าตาเดียวกับ ToyDex: สีหลักสีเดียว · ตัวอักษร 18/15/14/13/12 · ปุ่มสูง 40/36 · มุม 6/10 */
+:root{--pri:#7C74E6;--bg:#F7F3EC;--card:#FFFDF9;--panel:#EFE9E0;--ink:#1F1C27;--muted:#6E625A;--line:#CFC6BA;--soft:#EAE7FB;--link:#4A42B8;--bad:#7A2616;--badbg:#F6DCD6}
+*{box-sizing:border-box}
+[hidden]{display:none!important}
+html,body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,"Noto Sans Thai",sans-serif}
+a{color:var(--link);font-weight:600;text-decoration:none}
+h2{font-size:18px;line-height:1.35;margin:0 0 12px}
+h3{font-size:15px;margin:16px 0 6px}
+p{margin:0 0 12px}
+.muted{color:var(--muted)}.small{font-size:13px}.center{text-align:center;padding:48px 16px}
+.topbar{position:sticky;top:0;z-index:10;display:flex;align-items:center;justify-content:space-between;background:var(--pri);color:#fff;padding:10px 14px;padding-top:calc(10px + env(safe-area-inset-top))}
+.brand{display:flex;align-items:center;gap:8px;color:#fff}
+.brandicon{width:32px;height:32px;border-radius:6px;border:2px solid #fff}
+.brandname{font-size:18px;font-weight:800}.brandver{font-size:12px;font-weight:500}
+.helpbtn{width:36px;height:36px;border-radius:6px;background:rgba(255,255,255,.22);color:#fff;font-size:15px;font-weight:800;display:grid;place-items:center}
+main{max-width:900px;margin:0 auto;padding:16px 12px 48px}
+.card{background:var(--card);border-radius:10px;padding:16px;margin:0 auto 12px;box-shadow:0 1px 3px rgba(60,40,20,.08)}
+.auth{max-width:400px}
+label{display:block;font-size:13px;color:var(--muted);margin:12px 0 4px}
+input{width:100%;min-height:40px;padding:8px 12px;border:1px solid var(--line);border-radius:6px;background:#fff;color:var(--ink);font:inherit;font-size:15px}
+input:focus{outline:2px solid var(--pri);outline-offset:-1px}
+.btn{display:block;width:100%;min-height:40px;padding:8px 16px;margin-top:12px;border:0;border-radius:6px;background:var(--soft);color:var(--ink);font:inherit;font-size:15px;font-weight:600;cursor:pointer}
+.btn.pri{background:var(--pri);color:#fff}.btn:disabled{opacity:.55}
+.btn:focus-visible,a:focus-visible{outline:2px solid var(--link);outline-offset:2px}
+.links{display:flex;justify-content:space-between;gap:12px;margin-top:8px}
+.links a{padding:8px 0}
+.msg{min-height:22px;margin:10px 0 0;font-size:13px;color:var(--bad)}
+.note{background:var(--soft);border-radius:10px;padding:10px 12px;margin:0 0 12px;overflow-wrap:anywhere}
+ol,ul{margin:0 0 12px;padding-left:20px}
+.updbar{display:block;width:100%;border:0;background:#4A42B8;color:#fff;font:inherit;font-size:15px;font-weight:600;padding:10px;cursor:pointer}
+.toast{position:fixed;left:50%;bottom:24px;transform:translateX(-50%);background:var(--ink);color:#fff;padding:10px 16px;border-radius:10px;max-width:90%;z-index:50}

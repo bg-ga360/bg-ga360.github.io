@@ -1,0 +1,7 @@
+rules_version = '2';
+// v0.1: ยังไม่เปิดให้ใครอ่านหรือเขียนข้อมูล
+service cloud.firestore {
+  match /databases/{database}/documents {
+    match /{document=**} { allow read, write: if false; }
+  }
+}
