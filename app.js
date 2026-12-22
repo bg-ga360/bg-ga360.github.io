@@ -9,8 +9,9 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 
-const APP_VERSION = "1.1";
+const APP_VERSION = "1.2";
 const CHANGELOG = [
+  ["1.2", "เปลี่ยนสีหลักและไอคอนเป็นสีน้ำเงิน BG"],
   ["1.1", "แก้ปัญหาขึ้นว่าไม่มีสิทธิ์หลังเพิ่งยืนยันอีเมล และเพิ่มปุ่มลองอีกครั้ง"],
   ["1.0", "เปิดใช้ติดตามงาน: สร้างและมอบงาน สถานะ รูปก่อน/หลัง ความเห็น หน้าประชุม แชร์ไป LINE บทบาท 4 แบบ ตั้งค่าสถานที่และแผนก Export"],
   ["0.1", "หน้าสมัคร ล็อกอิน ยืนยันอีเมล และลืมรหัสผ่าน"],
