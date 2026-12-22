@@ -5,12 +5,13 @@ import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWith
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, terminate, clearIndexedDbPersistence,
   doc, collection, query, where, onSnapshot, getDoc, getDocFromCache, getDocs, setDoc, updateDoc, deleteDoc, writeBatch,
-  deleteField, increment, Bytes }
+  deleteField, increment, limit, Bytes }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 
-const APP_VERSION = "1.4";
+const APP_VERSION = "1.5";
 const CHANGELOG = [
+  ["1.5", "ลบสถานที่ที่ไม่มีงานใช้ได้ และเรียงสถานที่ตามตัวอักษร"],
   ["1.4", "ใช้ไอคอนเมนูแบบเดิม (v1.1)"],
   ["1.3", "ไอคอนเมนูด้านล่างเป็นสีน้ำเงินชุดเดียวกับธีม"],
   ["1.2", "เปลี่ยนสีหลักและไอคอนเป็นสีน้ำเงิน BG"],
@@ -35,7 +36,7 @@ const HELP = [
     <li>แนบรูปก่อนและหลังรวมกันไม่เกิน 4 รูป แอปย่อให้เอง รูปต้นฉบับยังอยู่ในมือถือ</li><li>เลยกำหนด แอปคำนวณให้</li></ul>`],
   ["ใช้คู่กับ LINE", `<p>คุยและส่งรูปใน LINE ได้ตามปกติ แต่ <b>งานที่ต้องตาม ต้องอยู่ในแอป</b> เปิดงานแล้วกด <b>แชร์ไป LINE</b> เพื่อส่งสรุปพร้อมลิงก์เข้ากลุ่ม งานที่มี 🔒 แชร์ไม่ได้</p>`],
   ["ประชุม", `<p>เมนู <b>ประชุม</b> เลือกชื่อการประชุม จะเห็นงานติดปัญหาและเลยกำหนดก่อน ตามด้วยงานค้าง และงานที่เสร็จใน 7 วัน</p>`],
-  ["ตั้งค่า (ผู้ดูแล)", `<ul><li>อนุมัติคน เลือกบทบาทและแผนก</li><li>แก้สถานที่ ส่วน แผนก การประชุม และโดเมนอีเมล · รายการที่เลิกใช้ให้ <b>ซ่อน</b> งานเก่าจะไม่หาย</li>
+  ["ตั้งค่า (ผู้ดูแล)", `<ul><li>อนุมัติคน เลือกบทบาทและแผนก</li><li>แก้สถานที่ ส่วน แผนก การประชุม และโดเมนอีเมล · รายการที่เลิกใช้ให้ <b>ซ่อน</b> งานเก่าจะไม่หาย</li><li>สถานที่เรียงตามตัวอักษรให้เอง และ <b>ลบ</b> ได้ถ้ายังไม่มีงานใช้</li>
     <li><b>จำกัดคนเห็น:</b> เลือกคนที่เห็นงานของสถานที่หรือแผนกนั้น คนอื่นไม่เห็นเลย ยกเว้นผู้ดูแล</li><li>Export เป็นไฟล์ CSV เปิดด้วย Excel ได้ (ไม่มีรูป) ควรทำเดือนละครั้งเพื่อสำรองข้อมูล</li></ul>`],
 ];
 const ROLES = { admin: "ผู้ดูแล", head: "หัวหน้า", exec: "ผู้บริหาร", staff: "Staff" };
@@ -212,7 +213,10 @@ function startData() {
   unData.push(onSnapshot(D("meta", "config"), (s) => {
     const base = { locs: [], secs: [], depts: [], meets: [], domains: [], lim: {} };
     if (!s.exists() && !s.metadata?.fromCache && isAdmin()) setDoc(D("meta", "config"), base).catch(bad);
-    S.cfg = Object.assign(base, s.data()); soft();
+    S.cfg = Object.assign(base, s.data());
+    S.cfg.locs = [...S.cfg.locs].sort((a, b) => a.name.localeCompare(b.name, "en", { numeric: true })); // A–Z ก่อน แล้ว ก–ฮ (ข้ามสระหน้า)
+    if (S.f.loc && !byId("locs", S.f.loc)) S.f.loc = "";
+    soft();
   }, bad));
   unData.push(onSnapshot(D("meta", "people"), (s) => { S.ppl = s.data()?.m || {};
     if (isAdmin() && !S.ppl[uid()] && !s.metadata?.fromCache) setDoc(D("meta", "people"), { m: { [uid()]: { n: S.me.name, r: "admin", d: S.me.dept || "" } } }, { merge: true }).catch(bad);
@@ -543,7 +547,7 @@ const LISTS = { locs: "สถานที่", secs: "ส่วน", depts: "แ
 let setOpen = "", users = null;
 function renderSettings() {
   const sec = (k, h, body) => `<details class="card" data-k="${k}"${setOpen === k ? " open" : ""}><summary>${h}</summary>${body}</details>`;
-  const item = (l, x) => `<div class="it${x.hide ? " off" : ""}"><span class="rt">${l === "depts" ? `<span class="sub">${esc(nm("secs", x.sec))}</span>` : ""}<b>${esc(x.name)}</b>${S.cfg.lim[x.id] ? `<span class="sub">🔒 เห็นได้ ${S.cfg.lim[x.id].length} คน</span>` : ""}${x.hide ? `<span class="sub">ซ่อนอยู่</span>` : ""}</span><button class="btn sm" data-ed="${l}|${x.id}">แก้ไข</button></div>`;
+  const item = (l, x) => `<div class="it${x.hide ? " off" : ""}"><span class="rt">${l === "depts" ? `<span class="sub">${esc(nm("secs", x.sec))}</span>` : ""}<b>${esc(x.name)}</b>${S.cfg.lim[x.id] ? `<span class="sub">🔒 เห็นได้ ${S.cfg.lim[x.id].length} คน</span>` : ""}${x.hide ? `<span class="sub">ซ่อนอยู่</span>` : ""}</span><button class="btn sm" data-ed="${l}|${x.id}">แก้ไข</button>${l === "locs" ? `<button class="btn sm bad" data-rm="${x.id}">ลบ</button>` : ""}</div>`;
   const listSec = (l) => sec(l, LISTS[l], (l === "depts" ? S.cfg.secs.flatMap((s) => S.cfg.depts.filter((d) => d.sec === s.id)) : S.cfg[l]).map((x) => item(l, x)).join("") + `<button class="btn" data-ed="${l}|">เพิ่ม${LISTS[l]}</button>`);
   view.innerHTML = `<h2>ตั้งค่า</h2><section class="card"><b>${esc(S.me.name)}</b><br><span class="muted">${esc(S.me.email)}<br>${ROLES[S.me.role]}${deptName(S.me.dept) ? " · " + esc(deptName(S.me.dept)) : ""}</span><button class="btn" id="out">ออกจากระบบ</button></section>
     ${isAdmin() ? `${S.pend.length ? `<section class="card"><h3 class="top">รออนุมัติ ${S.pend.length} คน</h3>${S.pend.map((p) => userRow(p)).join("")}</section>` : ""}
@@ -559,6 +563,7 @@ function renderSettings() {
   view.querySelectorAll("details").forEach((d) => d.ontoggle = () => { if (d.open) { setOpen = d.dataset.k; if (setOpen === "users") loadUsers(); if (setOpen === "mail") loadInvites(); } else if (setOpen === d.dataset.k) setOpen = ""; });
   bindUsers(view);
   view.querySelectorAll("[data-ed]").forEach((b) => b.onclick = () => editItem(...b.dataset.ed.split("|")));
+  view.querySelectorAll("[data-rm]").forEach((b) => b.onclick = () => run(b, () => delLoc(b.dataset.rm)));
   $("#bk").onsubmit = (e) => { e.preventDefault(); run(e.submitter, () => bulkAdd($("#bl").value, $("#bx").value)); };
   $("#dm").onsubmit = (e) => { e.preventDefault(); run(e.submitter, async () => {
     const ds = [...new Set($("#dx").value.split(/\s+/).map((x) => lower(x).replace(/^@/, "")).filter(Boolean))];
@@ -587,7 +592,7 @@ function dialog(html, onSave) {
   document.body.append(m); const end = () => { m.close(); m.remove(); };
   m.oncancel = () => m.remove(); m.querySelector("#dc").onclick = end;
   const f = m.querySelector("form");
-  f.onsubmit = async (e) => { e.preventDefault(); const b = f.querySelector(".pri"); b.disabled = true; try { await onSave(new FormData(f), f); end(); toast("บันทึกแล้ว"); if (location.hash === "#/settings") renderSettings(); if (setOpen === "users") loadUsers(); } catch (er) { f.querySelector(".msg").textContent = er.say || errText(er); b.disabled = false; } };
+  f.onsubmit = async (e) => { e.preventDefault(); const b = f.querySelector(".pri"); b.disabled = true; try { await onSave(new FormData(f), f); end(); toast("บันทึกแล้ว"); if (location.hash === "#/settings") setTimeout(renderSettings, 50); } catch (er) { f.querySelector(".msg").textContent = er.say || errText(er); b.disabled = false; } };
   m.showModal(); return m;
 }
 function editUser(p) {
@@ -619,7 +624,7 @@ function editItem(l, id) {
   const x = byId(l, id) || { name: "" }, canLim = l === "locs" || l === "depts", L = S.cfg.lim[id];
   dialog(`<h2>${id ? "แก้ไข" : "เพิ่ม"}${LISTS[l]}</h2><label for="xn">ชื่อ</label><input id="xn" name="name" maxlength="80" value="${esc(x.name)}" required>
     ${l === "depts" ? `<label for="xs">อยู่ในส่วน</label><select id="xs" name="sec" required>${opts(live("secs").map((s) => [s.id, s.name]), x.sec, "เลือกส่วน")}</select>` : ""}
-    ${id ? `<label for="xp">ลำดับที่</label><input id="xp" name="pos" type="number" min="1" max="${S.cfg[l].length}" value="${S.cfg[l].indexOf(x) + 1}"><label class="ck"><input type="checkbox" name="hide"${x.hide ? " checked" : ""}> ซ่อน (เลิกใช้ แต่เก็บงานเก่าไว้)</label>` : ""}
+    ${id && l !== "locs" ? `<label for="xp">ลำดับที่</label><input id="xp" name="pos" type="number" min="1" max="${S.cfg[l].length}" value="${S.cfg[l].indexOf(x) + 1}">` : ""}${id ? `<label class="ck"><input type="checkbox" name="hide"${x.hide ? " checked" : ""}> ซ่อน (เลิกใช้ แต่เก็บงานเก่าไว้)</label>` : ""}
     ${canLim ? `<label class="ck"><input type="checkbox" name="lim"${L ? " checked" : ""}> จำกัดคนเห็น</label><fieldset id="lm"${L ? "" : " hidden"}><legend>คนที่เห็นงานได้ (ผู้ดูแลเห็นเสมอ)</legend>${people(["head", "exec", "staff"]).map(([u, p]) => `<label class="ck"><input type="checkbox" name="u" value="${u}"${L?.includes(u) ? " checked" : ""}> ${esc(p.n)}</label>`).join("") || `<p class="muted">ยังไม่มีผู้ใช้อื่น</p>`}</fieldset>` : ""}`, async (v) => {
     const name = v.get("name").trim(); if (!name) throw { say: "กรอกชื่อ" };
     if (S.cfg[l].some((y) => y.id !== id && y.name === name && (l !== "depts" || y.sec === v.get("sec")))) throw { say: "มีชื่อนี้แล้ว" };
@@ -630,6 +635,15 @@ function editItem(l, id) {
     await saveCfg({ [l]: arr, ...(changed ? { lim: { [n.id]: nl || deleteField() } } : {}) });
     if (changed && id) await syncTasks(where(l === "locs" ? "loc" : "dept", "==", id));
   }).querySelector("[name=lim]")?.addEventListener("change", (e) => (document.querySelector("#lm").hidden = !e.target.checked));
+}
+// ลบได้เฉพาะสถานที่ที่ไม่มีงานเลย (รวมงานที่เสร็จแล้ว) ไม่อย่างนั้นงานเก่าจะไม่รู้ว่าอยู่ที่ไหน
+async function delLoc(id) {
+  const x = byId("locs", id); if (!x) return;
+  if ((await getDocs(query(collection(db, "tasks"), where("loc", "==", id), limit(1)))).docs.length)
+    throw { say: `ลบ "${x.name}" ไม่ได้ เพราะมีงานใช้อยู่ ให้กดแก้ไขแล้วเลือกซ่อนแทน` };
+  if (!confirm(`ลบสถานที่ "${x.name}"?`)) return;
+  await saveCfg({ locs: S.cfg.locs.filter((y) => y.id !== id), ...(S.cfg.lim[id] ? { lim: { [id]: deleteField() } } : {}) });
+  toast("ลบแล้ว"); setTimeout(renderSettings, 50);
 }
 async function bulkAdd(l, txt) {
   const lines = txt.split("\n").map((x) => x.trim()).filter(Boolean), mk = (k) => k[0] + newId().slice(0, 7), out = { [l]: [...S.cfg[l]] }; let n = 0;
