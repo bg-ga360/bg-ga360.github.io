@@ -179,5 +179,7 @@ try:
     go("#/settings"); ck("ชื่อผู้ใช้ด้านบน",g.is_visible("#me") and g.inner_text("#me")!="" and g.inner_text("#me") in g.inner_text("#view"))
     g.click("#chk"); g.wait_for_timeout(300); ck("ตรวจเวอร์ชันล่าสุด","ล่าสุดแล้ว" in g.inner_text("#toast"))
     g.route("**/version.json*", lambda r: r.fulfill(body='{"v":"9.9"}')); g.click("#chk"); g.wait_for_timeout(300); ck("พบเวอร์ชันใหม่","9.9" in g.inner_text("#chk")); g.screenshot(path="s14.png")
+    cdp=g.context.new_cdp_session(g); m=json.loads(cdp.send("Page.getAppManifest")["data"])
+    ck("ติดตั้งเป็นแอปได้",cdp.send("Page.getInstallabilityErrors")["installabilityErrors"]==[] and m["short_name"]=="GA360" and all("?" not in i["src"] for i in m["icons"]))
     print("errs",errs); b.close()
 finally: srv.kill()
