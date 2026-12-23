@@ -9,8 +9,9 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 
-const APP_VERSION = "1.12";
+const APP_VERSION = "1.13";
 const CHANGELOG = [
+  ["1.13", "เอาปุ่มคู่มือออกจากหัวแอป เปิดคู่มือได้จากเมนูในหน้าตั้งค่า"],
   ["1.12", "เปลี่ยนปุ่มคู่มือเป็นรูปหนังสือ และแสดงวันที่วันนี้ที่หัวแอป"],
   ["1.11", "ปรับไฟล์ติดตั้งและไอคอนแอป เพื่อแก้ปัญหา Android บางเครื่องติดตั้งแล้วไอคอนไม่ขึ้น"],
   ["1.10", "แสดงชื่อผู้ใช้ที่แถบด้านบน และเพิ่มปุ่มตรวจเวอร์ชันในหน้าตั้งค่า"],
@@ -31,7 +32,7 @@ const HELP = [
     <li>เปิดอีเมล หาอีเมลจาก GA360 <b>ถ้าไม่เจอให้ดูใน Junk Email</b> แล้วกดลิงก์ยืนยัน</li>
     <li>กลับมาที่แอป กด <b>ยืนยันแล้ว ตรวจอีกครั้ง</b> แล้วรอผู้ดูแลอนุมัติ</li></ol>
     <p>ถ้าลิงก์บอกว่าหมดอายุหรือใช้แล้ว ให้ลองกดตรวจอีกครั้งก่อน ถ้ายังไม่ผ่านค่อยส่งอีเมลใหม่ · คนไม่มีอีเมลบริษัทให้แจ้งผู้ดูแลใส่อีเมลส่วนตัวในรายชื่อก่อน</p>`],
-  ["ชื่อผู้ใช้และเวอร์ชัน", `<ul><li>ชื่อของคุณอยู่แถบด้านบน แตะเพื่อไปหน้าตั้งค่า</li><li>วันที่วันนี้อยู่ใต้ชื่อแอป</li><li>แตะรูปหนังสือ 📖 มุมขวาบนเพื่อเปิดคู่มือ</li><li>หน้าตั้งค่า กด <b>ตรวจเวอร์ชัน</b> ถ้ามีเวอร์ชันใหม่ กดปุ่มเดิมอีกครั้งเพื่ออัปเดต</li></ul>`],
+  ["ชื่อผู้ใช้และเวอร์ชัน", `<ul><li>ชื่อของคุณอยู่แถบด้านบน แตะเพื่อไปหน้าตั้งค่า</li><li>วันที่วันนี้อยู่ใต้ชื่อแอป</li><li>เปิดคู่มือได้ที่ ตั้งค่า → คู่มือและประวัติการแก้ไข</li><li>หน้าตั้งค่า กด <b>ตรวจเวอร์ชัน</b> ถ้ามีเวอร์ชันใหม่ กดปุ่มเดิมอีกครั้งเพื่ออัปเดต</li></ul>`],
   ["เปิดข้อมูลไม่ได้", `<p>กด <b>ลองอีกครั้ง</b> ถ้ายังไม่ได้ให้ออกจากระบบแล้วเข้าใหม่</p>`],
   ["ติดตั้งบนมือถือ", `<ul><li><b>Android:</b> เปิดด้วย Chrome กดจุด 3 จุด → เพิ่มลงในหน้าจอหลัก (บางเครื่องชื่อ Install and create shortcut) → Install ถ้าไอคอนไม่ขึ้น ให้เลือก Create shortcut แทน</li><li><b>iPhone:</b> เปิดด้วย Safari กดปุ่มแชร์ → เพิ่มไปยังหน้าจอโฮม</li></ul><p>ถ้าแอปเปลี่ยนสีแล้ว แต่แถบขอบจอล่างหรือไอคอนยังเป็นสีเดิม ให้ถอนแอปออกแล้วเพิ่มใหม่ ข้อมูลไม่หาย</p>`],
   ["บทบาท", `<ul><li><b>ผู้ดูแล:</b> ทำได้ทุกอย่าง อนุมัติคนเข้า ตั้งค่า และลบงาน</li>
@@ -105,7 +106,7 @@ function renderLogin() {
     <label for="em">อีเมล</label><input id="em" name="email" type="email" autocomplete="username" required>
     <label for="pw">รหัสผ่าน</label><input id="pw" name="pw" type="password" autocomplete="current-password" required>
     <p class="msg" role="alert"></p><button class="btn pri">เข้าสู่ระบบ</button>
-    <div class="links"><a href="#/signup">สมัครใช้งาน</a><a href="#/forgot">ลืมรหัสผ่าน</a></div></form>`;
+    <div class="links"><a href="#/signup">สมัครใช้งาน</a><a href="#/help">คู่มือ</a><a href="#/forgot">ลืมรหัสผ่าน</a></div></form>`;
   onForm((d) => signInWithEmailAndPassword(auth, d.email.trim(), d.pw));
 }
 
@@ -709,7 +710,7 @@ function renderSettings() {
       ${sec("mail", "อีเมลที่สมัครได้", `<form id="dm"><label for="dx">โดเมนอีเมลบริษัท (บรรทัดละ 1 โดเมน ไม่ต้องใส่ @)</label><textarea id="dx" rows="3">${esc(S.cfg.domains.join("\n"))}</textarea><button class="btn pri">บันทึกโดเมน</button></form>
         <form id="iv"><label for="ie">เพิ่มอีเมลส่วนตัวของคนที่ไม่มีอีเมลบริษัท</label><input id="ie" type="email" required><button class="btn">เพิ่มอีเมล</button></form><div id="il"></div>`)}
       ${sec("exp", "Export ข้อมูล", `<p>งานทั้งหมดเป็นไฟล์ CSV เปิดด้วย Excel ได้ ไม่รวมรูป</p><button class="btn pri" id="ex">Export งานทั้งหมด</button>`)}` : ""}
-    <a class="btn" href="#/help">คู่มือและประวัติการแก้ไข</a>`;
+    <a class="card menulink" href="#/help">คู่มือและประวัติการแก้ไข</a>`;
   $("#out").onclick = logout;
   $("#chk").onclick = (e) => checkNow(e.target);
   if (!isAdmin()) return;

@@ -23,6 +23,7 @@ try:
         g.goto(U+"#/"); g.evaluate("localStorage.removeItem('__c')"); g.reload(); g.wait_for_selector("text=ลืมรหัสผ่าน"); go("#/signup")
         for k,v in (("#nm",n),("#em",f"{e}@{dom}"),("#pw","password1"),("#pw2","password1")): g.fill(k,v)
         g.click("button.pri"); g.wait_for_selector("#out"); g.wait_for_timeout(250)
+    g.goto(U+"#/"); g.wait_for_selector("text=ลืมรหัสผ่าน"); g.click("text=คู่มือ"); g.wait_for_timeout(200); ck("คู่มือจากหน้าเข้าสู่ระบบ","สมัครใช้งาน" in g.inner_text("#view h3 >> nth=0"))
     g.goto(U)
     g.evaluate("""()=>{localStorage.setItem('__users',JSON.stringify({'boss@co.th':{uid:'u_boss',n:'บอส'}}));localStorage.setItem('__db',JSON.stringify({'users/u_boss':{name:'บอส',email:'boss@co.th',role:'admin',dept:'',at:1}}))}""")
     login("boss"); go("#/settings")
@@ -177,7 +178,8 @@ try:
         g.set_viewport_size({"width":360,"height":740}); go(h); w=g.evaluate("document.documentElement.scrollWidth"); 
         if w>360: ck("ล้นจอ "+h+str(w),False)
     go("#/settings"); ck("ชื่อผู้ใช้ด้านบน",g.is_visible("#me") and g.inner_text("#me")!="" and g.inner_text("#me") in g.inner_text("#view"))
-    ck("วันที่บนหัวแอป",str(__import__("datetime").date.today().year) in g.inner_text("#date") and g.inner_text(".helpbtn")=="📖"); g.screenshot(path="s15.png")
+    ck("วันที่บนหัวแอป",str(__import__("datetime").date.today().year) in g.inner_text("#date") and g.locator(".helpbtn").count()==0); g.screenshot(path="s15.png",full_page=True)
+    g.click(".menulink"); g.wait_for_timeout(200); ck("เปิดคู่มือจากตั้งค่า","คู่มือ" in g.inner_text("#view h2")); go("#/settings")
     g.click("#chk"); g.wait_for_timeout(300); ck("ตรวจเวอร์ชันล่าสุด","ล่าสุดแล้ว" in g.inner_text("#toast"))
     g.route("**/version.json*", lambda r: r.fulfill(body='{"v":"9.9"}')); g.click("#chk"); g.wait_for_timeout(300); ck("พบเวอร์ชันใหม่","9.9" in g.inner_text("#chk")); g.screenshot(path="s14.png")
     cdp=g.context.new_cdp_session(g); m=json.loads(cdp.send("Page.getAppManifest")["data"])
