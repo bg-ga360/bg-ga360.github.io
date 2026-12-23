@@ -1,0 +1,104 @@
+from playwright.sync_api import sync_playwright
+import subprocess,time,json,os,tempfile
+HERE=os.path.dirname(os.path.abspath(__file__)); ROOT=os.path.dirname(HERE)
+OUT=os.environ.get("OUT") or tempfile.mkdtemp(prefix="ga360-"); os.chdir(OUT); print("ภาพหน้าจออยู่ที่",OUT)
+from PIL import Image
+im=Image.effect_noise((3000,2250),60).convert("RGB"); im.save("pic.jpg",quality=90)
+srv=subprocess.Popen(["python3","-m","http.server","8123","-d",ROOT],stderr=subprocess.DEVNULL,stdout=subprocess.DEVNULL); time.sleep(1)
+def ck(n,c): print(("PASS " if c else "FAIL ")+n)
+try:
+  with sync_playwright() as p:
+    b=p.chromium.launch(); c=b.new_context(viewport={"width":390,"height":844},service_workers="block",accept_downloads=True); g=c.new_page()
+    errs=[]; g.on("pageerror",lambda e:errs.append(str(e))); g.on("dialog",lambda d:d.accept()); J="text/javascript"
+    g.set_default_timeout(6000)
+    g.route("**/firebase-app.js",lambda r:r.fulfill(content_type=J,body="export const initializeApp=()=>({})"))
+    g.route("**/firebase-auth.js",lambda r:r.fulfill(content_type=J,path=HERE+"/auth.js"))
+    g.route("**/firebase-firestore.js",lambda r:r.fulfill(content_type=J,path=HERE+"/fs.js"))
+    g.route("**/__rules.js",lambda r:r.fulfill(content_type=J,path=HERE+"/rules.js"))
+    U="http://localhost:8123/"
+    def go(h): g.evaluate("h=>{location.hash=h}",h); g.wait_for_timeout(200)
+    def login(e):
+        g.goto(U+"#/"); g.evaluate("localStorage.removeItem('__c')"); g.reload(); g.fill("#em",e+"@co.th"); g.fill("#pw","password1"); g.click("button.pri"); g.wait_for_selector("#nav:not([hidden]),#out"); g.wait_for_timeout(250)
+    def signup(e,n,dom="co.th"):
+        g.goto(U+"#/"); g.evaluate("localStorage.removeItem('__c')"); g.reload(); g.wait_for_selector("text=ลืมรหัสผ่าน"); go("#/signup")
+        for k,v in (("#nm",n),("#em",f"{e}@{dom}"),("#pw","password1"),("#pw2","password1")): g.fill(k,v)
+        g.click("button.pri"); g.wait_for_selector("#out"); g.wait_for_timeout(250)
+    g.goto(U)
+    g.evaluate("""()=>{localStorage.setItem('__users',JSON.stringify({'boss@co.th':{uid:'u_boss',n:'บอส'}}));localStorage.setItem('__db',JSON.stringify({'users/u_boss':{name:'บอส',email:'boss@co.th',role:'admin',dept:'',at:1}}))}""")
+    login("boss"); go("#/settings")
+    g.click("[data-k=bulk] summary"); 
+    for l,t in (("locs","HO\nโรงงาน\nบ้านลับ"),("depts","ส่วนเทคนิค\n- ไฟฟ้า\n- PM\nส่วนธุรการ\n- รถ"),("meets","GA รายสัปดาห์")):
+        if not g.is_visible("#bx"): g.click("[data-k=bulk] summary")
+        g.select_option("#bl",l); g.fill("#bx",t); g.click("#bk button"); g.wait_for_timeout(300)
+    g.click("[data-k=mail] summary"); g.fill("#dx","@co.th"); g.click("#dm button"); g.wait_for_timeout(200)
+    cfg=g.evaluate("__fs.load()['meta/config']"); ck("ตั้งค่าหลายรายการ",len(cfg["depts"])==3 and len(cfg["locs"])==3 and cfg["domains"]==["co.th"])
+    P=[("ha","หัวหน้า เอ","head","ไฟฟ้า"),("hb","หัวหน้า บี","head","PM"),("ex","ผู้บริหาร","exec",""),("s1","ช่าง หนึ่ง","staff","ไฟฟ้า"),("s2","ช่าง สอง","staff","ไฟฟ้า"),("s3","ช่าง สาม","staff","PM")]
+    for e,n,_,_ in P: signup(e,n)
+    ck("รออนุมัติ","รอผู้ดูแลอนุมัติ" in g.inner_text("#view"))
+    signup("bad","คนนอก","gmail.com"); ck("โดเมนนอกสมัครไม่ได้","ยังสมัครไม่ได้" in g.inner_text("#view"))
+    login("boss"); go("#/settings"); ck("ป้ายจำนวนรออนุมัติ",g.inner_text("#np0")=="6")
+    dep={d["name"]:d["id"] for d in cfg["depts"]}; loc={d["name"]:d["id"] for d in cfg["locs"]}
+    for e,n,r,d in P:
+        g.click(f"[data-u=u_{e}]"); g.select_option("#ur",r); 
+        if d: g.select_option("#ud",dep[d])
+        g.click("dialog .pri"); g.wait_for_selector("dialog",state="detached"); g.wait_for_timeout(150)
+    ck("อนุมัติครบ",len(g.evaluate("__fs.load()['meta/people'].m"))==7)
+    # limited location: only ha + ex
+    g.click("[data-k=locs] summary"); g.click(f"[data-ed='locs|{loc['บ้านลับ']}']"); g.check("dialog [name=lim]"); g.check("dialog [value=u_ha]"); g.check("dialog [value=u_ex]"); g.screenshot(path="s1.png"); g.click("dialog .pri"); g.wait_for_selector("dialog",state="detached")
+    # staff creates and sends to head
+    login("s1"); go("#/new"); g.fill("#t","ท่อรั่ว <script>"); g.select_option("#loc",loc["HO"]); g.select_option("#to","")
+    ck("staff ไม่เห็นสถานที่ลับ","บ้านลับ" not in g.inner_text("#loc"))
+    with g.expect_file_chooser() as fc: g.click("#na")
+    fc.value.set_files("pic.jpg"); g.wait_for_selector("#np img"); g.screenshot(path="s2.png",full_page=True)
+    g.click("form .pri"); g.wait_for_selector("article"); g.wait_for_selector(".ph img"); T=g.evaluate("location.hash").split("/")[-1]
+    ph=[v for k,v in g.evaluate("__fs.load()").items() if f"tasks/{T}/p/" in k][0]; print("photo KB",ph["b"]["_n"]//1024)
+    ck("staff แก้งานรอมอบหมายของตัวเอง",g.is_visible("a[href^='#/edit']"))
+    login("s3"); go("#/t/"+T); ck("staff ต่างแผนกเปิดไม่ได้","เปิดงานนี้ไม่ได้" in g.inner_text("#view"))
+    login("s2"); ck("staff แผนกเดียวกันเห็นในรายการ","ท่อรั่ว" in g.inner_text("#view")); go("#/t/"+T); g.wait_for_selector("article"); ck("แต่แก้ไม่ได้",not g.is_visible("[data-s=done]") and not g.is_visible("#cx"))
+    login("ha"); go("#/edit/"+T); g.wait_for_selector("form"); g.select_option("#to","u_s3"); g.fill("#due","2026-01-05"); g.check("[name=meets]"); g.check("[name=urg]"); g.click("form .pri"); g.wait_for_selector("article")
+    t=g.evaluate(f"__fs.load()['tasks/{T}']"); ck("หัวหน้ามอบข้ามแผนก",t["by"]=="u_ha" and t["dept"]==dep["PM"] and set(t["see"])=={"u_s1","u_ha","u_s3"})
+    login("s1"); go("#/t/"+T); g.wait_for_selector("article"); ck("คนสร้างดูได้อย่างเดียว",not g.is_visible("[data-s=done]") and not g.is_visible("a[href^='#/edit']"))
+    login("s3"); go("#/t/"+T); g.wait_for_selector("article"); g.click("[data-s=stuck]"); g.fill("#wy","รออะไหล่ 3 วัน"); g.click("#wf button"); g.wait_for_timeout(300)
+    ck("ผู้รับผิดชอบเปลี่ยนสถานะ",g.evaluate(f"__fs.load()['tasks/{T}'].st")=="stuck"); ck("แต่แก้รายละเอียดไม่ได้",not g.is_visible("a[href^='#/edit']"))
+    with g.expect_file_chooser() as fc: g.click("[data-add=a]")
+    fc.value.set_files("pic.jpg"); g.wait_for_timeout(1500); ck("รูปหลัง",len(g.evaluate(f"__fs.load()['tasks/{T}'].ph"))==2)
+    login("ex"); go("#/t/"+T); g.wait_for_selector("article"); g.fill("#cx","เร่งด้วยครับ"); g.click("#cf button"); g.wait_for_timeout(300); ck("ผู้บริหารให้ความเห็น","เร่งด้วยครับ" in g.inner_text(".tl")); ck("ผู้บริหารแก้ไม่ได้",not g.is_visible("[data-s=done]") and not g.is_visible(".addb")); g.screenshot(path="s3.png",full_page=True)
+    ck("ลิงก์ LINE",g.evaluate("(()=>{let u;const o=window.open;window.open=x=>{u=x};document.querySelector('#ln').click();window.open=o;return decodeURIComponent(u)})()").count("openExternalBrowser=1#/t/"+T)==1)
+    login("hb"); go("#/t/"+T); g.wait_for_selector("article"); ck("หัวหน้าอื่นดูได้ แก้ไม่ได้",not g.is_visible("[data-s=done]")); go("#/new"); ck("หัวหน้านอกรายชื่อไม่เห็นสถานที่ลับ","บ้านลับ" not in g.inner_text("#loc"))
+    # limited task, on behalf of exec
+    login("ha"); go("#/new"); g.fill("#t","ล้างแอร์ในบ้าน"); g.select_option("#loc",loc["บ้านลับ"]); g.select_option("#to","u_s1"); g.click("form .pri"); g.wait_for_timeout(200); ck("เตือนผู้รับนอกรายชื่อ","ไม่ได้อยู่ในรายชื่อ" in g.inner_text(".msg"))
+    g.select_option("#to","u_ha"); g.select_option("#by","u_ex"); g.click("form .pri"); g.wait_for_selector("article"); T2=g.evaluate("location.hash").split("/")[-1]; ck("งานลับไม่มีปุ่ม LINE",not g.is_visible("#ln"))
+    go("#/new"); g.fill("#t","แทนผู้บริหาร มอบ PM"); g.select_option("#loc",loc["โรงงาน"]); g.select_option("#to","u_s3"); g.select_option("#by","u_ex"); g.click("form .pri"); g.wait_for_selector("article"); ck("หัวหน้าสร้างแทนผู้บริหาร",True)
+    for e,want in (("ex",1),("boss",1),("hb",0),("s1",0)):
+        login(e); ck(f"งานลับ {e}",("ล้างแอร์" in g.inner_text("#view"))==bool(want))
+    # raw attacks
+    A="async([a,T,T2,dep,loc])=>{const f=__fs,D=p=>f.doc({},...p.split('/'));const t=f.load()['tasks/'+T];const X={role:()=>f.updateDoc(D('users/u_s2'),{role:'admin'}),status:()=>f.updateDoc(D('tasks/'+T),{st:'done',open:false}),read2:()=>f.getDoc(D('tasks/'+T2)),cfg:()=>f.setDoc(D('meta/config'),{lim:{}}),del:()=>f.deleteDoc(D('tasks/'+T)),fakecr:()=>f.setDoc(D('tasks/zz'),{...t,cr:'u_ha'}),hide:()=>f.setDoc(D('tasks/zz'),{...t,cr:'u_s2',by:'u_s2',to:'u_s2',dept:dep,loc,lim:false,see:['u_s2']}),spoof:()=>f.setDoc(D('tasks/'+T+'/c/q'),{k:'c',by:'u_ha',at:1,x:'x'}),users:()=>f.getDocs(f.collection({},'users')),log:()=>f.setDoc(D('tasks/'+T+'/c/q'),{k:'s',by:'u_s2',at:1,x:'x'})};try{await X[a]();return false}catch(e){return e.code==='permission-denied'}}"
+    login("s2")
+    for a in ("role","status","read2","cfg","del","fakecr","hide","spoof","users","log"): ck("staff โจมตี "+a,g.evaluate(A,[a,T,T2,dep["ไฟฟ้า"],loc["บ้านลับ"]]))
+    login("hb")
+    for a in ("role","status","read2","cfg","del","users"): ck("หัวหน้า โจมตี "+a,g.evaluate(A,[a,T,T2,dep["PM"],loc["บ้านลับ"]]))
+    # removing the limit syncs tasks
+    login("boss"); go("#/settings"); g.click("[data-k=locs] summary"); g.click(f"[data-ed='locs|{loc['บ้านลับ']}']"); g.uncheck("dialog [name=lim]"); g.click("dialog .pri"); g.wait_for_selector("dialog",state="detached"); ck("ยกเลิกจำกัดแล้วงานเดิมเปลี่ยนตาม",g.evaluate(f"__fs.load()['tasks/{T2}'].lim")==False)
+    g.wait_for_timeout(300)
+    for n in ("อาคาร 10","อาคาร 2","คลังสินค้า"):
+        g.click("[data-ed='locs|']"); g.fill("#xn",n); g.click("dialog .pri"); g.wait_for_selector("dialog",state="detached"); g.wait_for_timeout(200)
+    L=lambda: g.eval_on_selector_all("[data-k=locs] .it b","e=>e.map(x=>x.textContent)")
+    print(L()); ck("เรียงตามตัวอักษร",L()==["HO","คลังสินค้า","บ้านลับ","โรงงาน","อาคาร 2","อาคาร 10"])
+    g.screenshot(path="s8.png")
+    g.click("[data-k=locs] .it:has-text('คลังสินค้า') [data-rm]"); g.wait_for_timeout(400); ck("ลบสถานที่ว่าง","คลังสินค้า" not in L())
+    g.click(f"[data-rm='{loc['HO']}']"); g.wait_for_timeout(400); ck("ลบสถานที่ที่มีงานไม่ได้","HO" in L() and "ซ่อนแทน" in g.inner_text("#toast"))
+    go("#/"); g.wait_for_timeout(200); print(g.eval_on_selector_all("[data-loc]","e=>e.map(x=>x.textContent)"))
+    go("#/meet"); g.click("text=GA รายสัปดาห์"); g.wait_for_timeout(300); g.screenshot(path="s4.png",full_page=True)
+    go("#/t/"+T); g.wait_for_selector("article"); g.click("[data-s=done]"); g.wait_for_timeout(300); go("#/meet"); g.wait_for_timeout(300); ck("เสร็จขึ้นหน้าประชุม",g.inner_text("#nd")=="1")
+    go("#/"); g.wait_for_timeout(200); g.click("[data-st=done]"); g.wait_for_timeout(200); ck("แท็บเสร็จ","ท่อรั่ว" in g.inner_text("#list")); g.click("[data-st=open]"); g.click("#more"); g.wait_for_timeout(200); g.screenshot(path="s5.png")
+    go("#/settings"); 
+    if not g.is_visible("#ex"): g.click("[data-k=exp] summary")
+    with g.expect_download() as d: g.click("#ex")
+    d.value.save_as("o.csv"); ck("Export",open("o.csv",encoding="utf-8-sig").read().count("\n")==3); g.screenshot(path="s6.png",full_page=True)
+    go("#/t/"+T); g.wait_for_selector("article"); g.click("#rm"); g.wait_for_timeout(500); ck("ลบงานหมดรูปและความเห็น",not [k for k in g.evaluate("Object.keys(__fs.load())") if T in k])
+    g.set_viewport_size({"width":1280,"height":800}); go("#/"); g.wait_for_timeout(200); g.screenshot(path="s7.png")
+    for h in ("#/","#/mine","#/meet","#/new","#/settings"):
+        g.set_viewport_size({"width":360,"height":740}); go(h); w=g.evaluate("document.documentElement.scrollWidth"); 
+        if w>360: ck("ล้นจอ "+h+str(w),False)
+    print("errs",errs); b.close()
+finally: srv.kill()
