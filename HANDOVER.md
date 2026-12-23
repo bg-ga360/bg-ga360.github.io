@@ -1,4 +1,4 @@
-# GA360 — เอกสารส่งต่อ (ณ v1.7)
+# GA360 — เอกสารส่งต่อ (ณ v1.8)
 
 เว็บแอป (PWA) ติดตามงานของฝ่าย General Affairs · https://bg-ga360.github.io · Firebase project `bg-ga360` (Spark, Firestore ที่ asia-southeast3)
 
@@ -24,6 +24,7 @@
 - `lim` เป็น map: ห้ามบันทึก `lim:{}` ทับ ลบรายตัวด้วย `deleteField()`
 - token ที่ออกก่อนยืนยันอีเมลใช้อ่านข้อมูลไม่ได้ `startMe()` ขอใหม่ให้
 - สถานที่พี่น้องเรียงด้วย `localeCompare(..., "en", {numeric:true})` ตอนโหลด config
+- ช่องเลือก (v1.8): เขียน `<select>` ตามปกติ `dropdowns()` ครอบด้วยปุ่ม+รายการใต้ช่องให้เองผ่าน MutationObserver ค่าและ `change` ยังอยู่ที่ `<select>` · เปลี่ยนค่าด้วยโค้ดต้องเรียก `syncDrop()`
 - แถบล่างของ Android และไอคอนใช้สีจาก manifest ตอนติดตั้ง เปลี่ยนสีแล้วต้องติดตั้งใหม่
 
 ## สถานที่แบบลำดับชั้น (v1.6)

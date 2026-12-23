@@ -9,8 +9,9 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 
-const APP_VERSION = "1.7";
+const APP_VERSION = "1.8";
 const CHANGELOG = [
+  ["1.8", "ช่องเลือกเปิดรายการใต้ช่อง แตะครั้งเดียวค่าลงช่องทันที ไม่มีหน้าต่างเครื่องหมายถูกเด้ง"],
   ["1.7", "Staff เห็นงานข้ามแผนกได้ (งาน 🔒 ยังเห็นเฉพาะคนที่เลือกไว้)"],
   ["1.6", "สถานที่เป็นลำดับชั้น 5 ระดับ (Area สาขา อาคาร จุดย่อย ห้อง) เลือกกรองได้หลายที่ จำกัดคนเห็นสืบทอดลงรายการย่อย"],
   ["1.5", "ลบสถานที่ที่ไม่มีงานใช้ได้ และเรียงสถานที่ตามตัวอักษร"],
@@ -33,7 +34,7 @@ const HELP = [
     <li><b>ผู้บริหาร:</b> ดูและให้ความเห็น แต่แก้งานไม่ได้</li>
     <li><b>Staff:</b> สร้างงาน เห็นงานทุกแผนก แก้ได้เฉพาะงานที่ตัวเองรับผิดชอบ หรืองานที่สร้างแล้วยังไม่มีคนรับ</li></ul>
     <p>งานที่มี 🔒 เห็นเฉพาะคนที่ผู้ดูแลเลือกไว้</p>`],
-  ["สร้างและมอบงาน", `<p>กด <b>＋</b> กรอกชื่องานกับสถานที่ (เลือกทีละระดับ หยุดที่ระดับไหนก็ได้) แล้วเลือกผู้รับผิดชอบ ถ้าไม่เลือก งานจะไปอยู่ที่ <b>รอมอบหมาย</b> ให้หัวหน้ามอบต่อ แผนกของงานตามแผนกของผู้รับผิดชอบเสมอ</p>`],
+  ["สร้างและมอบงาน", `<p>กด <b>＋</b> กรอกชื่องานกับสถานที่ (แตะช่องแล้วแตะรายการ ค่าลงช่องทันที · เลือกทีละระดับ หยุดที่ระดับไหนก็ได้) แล้วเลือกผู้รับผิดชอบ ถ้าไม่เลือก งานจะไปอยู่ที่ <b>รอมอบหมาย</b> ให้หัวหน้ามอบต่อ แผนกของงานตามแผนกของผู้รับผิดชอบเสมอ</p>`],
   ["กรองตามสถานที่", `<p>ในหน้ารายการกด <b>สถานที่</b> แล้วติ๊กได้หลายที่ ติ๊กตัวแม่ = รวมรายการย่อยทั้งหมด · กด ▸ เพื่อเปิดดูรายการย่อย · กด <b>ล้าง</b> เพื่อดูทุกที่ · เครื่องจะจำที่เลือกไว้</p>`],
   ["อัปเดตงาน", `<ul><li>เปิดงาน แล้วกดสถานะ ยังไม่เริ่ม / กำลังทำ / ติดปัญหา / เสร็จ</li><li>ติดปัญหาต้องบอกว่าติดอะไรอยู่ 1 บรรทัด</li>
     <li>แนบรูปก่อนและหลังรวมกันไม่เกิน 4 รูป แอปย่อให้เอง รูปต้นฉบับยังอยู่ในมือถือ</li><li>เลยกำหนด แอปคำนวณให้</li></ul>`],
@@ -293,6 +294,58 @@ function commit(b) {
   if (!navigator.onLine) throw { say: "ไม่มีอินเทอร์เน็ต ต่อเน็ตแล้วลองใหม่" };
   return b.commit();
 }
+
+// ---------- ช่องเลือก ----------
+// มือถือเปิด <select> เป็นหน้าต่างเด้ง จึงวางปุ่มทับและเปิดรายการใต้ช่องเอง · <select> ยังเก็บค่าและยิง change ตามเดิม
+function syncDrop(sel) {
+  const b = sel.nextElementSibling, o = sel.selectedOptions[0], t = o?.textContent || "";
+  if (b.textContent !== t) b.textContent = t;
+  b.classList.toggle("none", !o?.value); b.disabled = sel.disabled;
+  b.setAttribute("aria-label", `${sel.getAttribute("aria-label") || b.dataset.label || ""} ${t}`.trim());
+}
+function dropdowns() {
+  document.querySelectorAll("select").forEach((sel) => {
+    if (!sel.parentElement.classList.contains("dd")) {
+      const w = document.createElement("div"), b = document.createElement("button"), lb = sel.labels[0];
+      w.className = "dd" + (sel.classList.contains("sublv") ? " sublv" : ""); sel.classList.remove("sublv");
+      b.type = "button"; b.className = "ddb"; b.setAttribute("aria-haspopup", "listbox"); b.setAttribute("aria-expanded", "false");
+      if (lb) { b.dataset.label = lb.textContent; b.id = sel.id + "-b"; lb.htmlFor = b.id; }
+      sel.before(w); w.append(sel, b); sel.tabIndex = -1; sel.setAttribute("aria-hidden", "true");
+      sel.onfocus = () => b.focus();
+      b.onclick = () => w.querySelector(".ddl") ? closeDrop() : openDrop(sel);
+      sel.oninvalid = (e) => { e.preventDefault(); if (sel.form.querySelector("select:invalid,input:invalid,textarea:invalid") === sel) { openDrop(sel); const m = sel.form.querySelector(".msg"); if (m) m.textContent = "ยังไม่ได้เลือก" + (b.dataset.label || "สถานที่"); } };
+    }
+    syncDrop(sel);
+  });
+}
+function closeDrop() {
+  document.querySelectorAll(".ddl").forEach((l) => { l.previousElementSibling.setAttribute("aria-expanded", "false"); l.remove(); });
+}
+function openDrop(sel) {
+  closeDrop();
+  const b = sel.nextElementSibling, l = document.createElement("div"); l.className = "ddl"; l.setAttribute("role", "listbox");
+  l.innerHTML = [...sel.querySelectorAll("optgroup,option")].map((o) => o.tagName === "OPTGROUP" ? `<div class="ddg">${esc(o.label)}</div>` : `<button type="button" role="option" tabindex="-1" data-n="${o.index}" aria-selected="${o.selected}"${o.value ? "" : ' class="none"'}>${esc(o.textContent)}</button>`).join("");
+  b.after(l); b.setAttribute("aria-expanded", "true");
+  const items = [...l.querySelectorAll("button")], cur = items[sel.selectedIndex];
+  items.forEach((x) => x.onclick = () => {
+    const n = +x.dataset.n, changed = n !== sel.selectedIndex;
+    closeDrop(); b.focus();
+    const m = sel.form?.querySelector(".msg"); if (m?.textContent.startsWith("ยังไม่ได้เลือก")) m.textContent = "";
+    if (changed) { sel.selectedIndex = n; syncDrop(sel); sel.dispatchEvent(new Event("change", { bubbles: true })); }
+  });
+  l.parentElement.onkeydown = (e) => {
+    if (!l.isConnected) return;
+    const i = items.indexOf(document.activeElement);
+    if (e.key === "Escape") { e.preventDefault(); closeDrop(); b.focus(); }
+    else if (e.key === "Tab") closeDrop();
+    else if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); (items[i < 0 ? sel.selectedIndex : i + (e.key === "ArrowDown" ? 1 : -1)] || items[Math.max(i, 0)])?.focus(); }
+  };
+  if (cur) l.scrollTop = cur.offsetTop - 80;
+  l.scrollIntoView({ block: "nearest" });
+}
+document.addEventListener("pointerdown", (e) => { if (!e.target.closest?.(".dd")) closeDrop(); });
+document.addEventListener("change", (e) => { if (e.target.matches("select") && e.target.isConnected) syncDrop(e.target); }, true);
+new MutationObserver(dropdowns).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["disabled"] });
 
 // ---------- รูป ----------
 async function shrink(file) {
@@ -590,7 +643,7 @@ async function renderForm(id) {
       if (!line[i]) break;
     }
     box.innerHTML = html;
-    box.querySelectorAll("select").forEach((x) => x.onchange = () => { const i = +x.dataset.i; loc = x.value || (i ? line[i - 1] : ""); drawLoc(); $("#loc" + (i || "")).focus(); });
+    box.querySelectorAll("select").forEach((x) => x.onchange = () => { const i = +x.dataset.i; loc = x.value || (i ? line[i - 1] : ""); drawLoc(); dropdowns(); $("#loc" + (i || "")).focus(); });
   };
   drawLoc();
   const f = view.querySelector("form");

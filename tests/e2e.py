@@ -29,7 +29,7 @@ try:
     g.click("[data-k=bulk] summary"); 
     for l,t in (("locs","HO\nโรงงาน\nบ้านลับ"),("depts","ส่วนเทคนิค\n- ไฟฟ้า\n- PM\nส่วนธุรการ\n- รถ"),("meets","GA รายสัปดาห์")):
         if not g.is_visible("#bx"): g.click("[data-k=bulk] summary")
-        g.select_option("#bl",l); g.fill("#bx",t); g.click("#bk button"); g.wait_for_timeout(300)
+        g.select_option("#bl",l); g.fill("#bx",t); g.click("#bk button.btn"); g.wait_for_timeout(300)
     g.click("[data-k=mail] summary"); g.fill("#dx","@co.th"); g.click("#dm button"); g.wait_for_timeout(200)
     cfg=g.evaluate("__fs.load()['meta/config']"); ck("ตั้งค่าหลายรายการ",len(cfg["depts"])==3 and len(cfg["locs"])==3 and cfg["domains"]==["co.th"])
     P=[("ha","หัวหน้า เอ","head","ไฟฟ้า"),("hb","หัวหน้า บี","head","PM"),("ex","ผู้บริหาร","exec",""),("s1","ช่าง หนึ่ง","staff","ไฟฟ้า"),("s2","ช่าง สอง","staff","ไฟฟ้า"),("s3","ช่าง สาม","staff","PM")]
@@ -137,8 +137,18 @@ try:
     edit(br); g.check("dialog [name=hide]"); g.click("dialog .pri"); closed(); go("#/new"); g.select_option("#loc",ho); ck("ซ่อนแม่ = ซ่อนลูก",not g.is_visible("#loc1"))
     go("#/settings"); edit(br); g.uncheck("dialog [name=hide]"); g.click("dialog .pri"); closed()
     if not g.is_visible("#bx"): g.click("[data-k=bulk] summary")
-    g.select_option("#bl","locs"); g.fill("#bx","เหนือ\n- สาขา น\n--- จุด น\nHO\n- สาขา ก"); g.click("#bk button"); g.wait_for_timeout(300)
+    g.select_option("#bl","locs"); g.fill("#bx","เหนือ\n- สาขา น\n--- จุด น\nHO\n- สาขา ก"); g.click("#bk button.btn"); g.wait_for_timeout(300)
     d={l["name"]:l for l in db()["locs"]}; ck("เพิ่มหลายระดับ",d["สาขา น"]["pa"]==d["เหนือ"]["id"] and d["จุด น"]["lv"]==4 and d["จุด น"]["pa"]==d["สาขา น"]["id"] and [l["name"] for l in db()["locs"]].count("สาขา ก")==1)
+    # ช่องเลือกแบบรายการใต้ช่อง
+    pick=lambda s,n:(g.click(s+" + .ddb"),g.click(f".ddl button:text-is('{n}')"))
+    go("#/new"); g.fill("#t","ทดสอบช่องเลือก"); g.click("form .pri"); ck("ไม่เลือกสถานที่ เปิดรายการให้",g.is_visible(".ddl") and "สถานที่" in g.inner_text(".msg"))
+    g.click(".ddl button:text-is('HO')"); ck("แตะครั้งเดียวค่าลงช่อง",g.input_value("#loc")==ho and g.inner_text("#loc + .ddb")=="HO" and not g.is_visible(".ddl"))
+    pick("#loc1","สาขา ก"); ck("ระดับย่อยลงช่องและมีระดับถัดไป",g.input_value("#loc1")==br and g.is_visible("#loc2 + .ddb"))
+    g.click("#to + .ddb"); g.screenshot(path="s11.png"); g.click("h2"); ck("แตะที่อื่นปิดรายการ",not g.is_visible(".ddl"))
+    g.click("label:text-is('ผู้รับผิดชอบ')"); g.keyboard.press("ArrowDown"); g.keyboard.press("Escape"); ck("Esc ปิดรายการ",not g.is_visible(".ddl"))
+    go("#/"); g.wait_for_timeout(200); g.click("#more"); g.click("#fd + .ddb"); g.screenshot(path="s12.png"); ck("แผนกมีหัวข้อส่วน",g.locator(".ddl .ddg").count()==2); g.click(".ddl button:text-is('ไฟฟ้า')"); g.wait_for_timeout(200)
+    ck("กรองแผนกจากรายการ",g.inner_text("#fd + .ddb")=="ไฟฟ้า"); pick("#fd","ทั้งหมด"); g.click("#more")
+    go("#/settings"); edit(room); pick("#xa","HO"); ck("ช่องระดับตามตัวแม่",g.inner_text("#xv + .ddb")!=""); g.click("#xv + .ddb"); g.screenshot(path="s13.png"); g.keyboard.press("Escape"); ck("Esc ไม่ปิดหน้าต่าง",g.is_visible("dialog") and not g.is_visible(".ddl")); g.click("#dc")
     go("#/meet"); g.click("text=GA รายสัปดาห์"); g.wait_for_timeout(300); g.screenshot(path="s4.png",full_page=True)
     go("#/t/"+T); g.wait_for_selector("article"); g.click("[data-s=done]"); g.wait_for_timeout(300); go("#/meet"); g.wait_for_timeout(300); ck("เสร็จขึ้นหน้าประชุม",g.inner_text("#nd")=="1")
     go("#/"); g.wait_for_timeout(200); g.click("[data-st=done]"); g.wait_for_timeout(200); ck("แท็บเสร็จ","ท่อรั่ว" in g.inner_text("#list")); g.click("[data-st=open]"); g.click("#more"); g.wait_for_timeout(200); g.screenshot(path="s5.png")
