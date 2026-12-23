@@ -9,9 +9,10 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 
-const APP_VERSION = "1.15";
+const APP_VERSION = "1.16";
 // บันทึกเวอร์ชันสำหรับผู้พัฒนา ไม่แสดงในแอป
 const CHANGELOG = [
+  ["1.16", "ปุ่มตัวกรองอยู่บรรทัดเดียวกับช่องค้นหา มีไอคอนกรวยเมื่อกรองอยู่ สีบอกชั้นที่กำลังเลือก และปุ่มปิดถอยทีละชั้น"],
   ["1.15", "ตั้งค่าสถานที่ย่อและเปิดตามลำดับชั้นได้ · หน้าแรกมีปุ่มเลือกตาม Area และรวมตัวกรองไว้ในปุ่มตัวกรอง · เลือกรูปแบบวันที่ ไทย พ.ศ. หรืออังกฤษ ค.ศ. ได้ · คู่มือไม่แสดงประวัติเวอร์ชัน"],
   ["1.14", "วันที่บนหัวแอปเป็นภาษาอังกฤษ"],
   ["1.13", "เอาปุ่มคู่มือออกจากหัวแอป เปิดคู่มือได้จากเมนูในหน้าตั้งค่า"],
@@ -45,9 +46,9 @@ const HELP = [
     <p>งานที่มี 🔒 เห็นเฉพาะคนที่ผู้ดูแลเลือกไว้</p>`],
   ["สร้างและมอบงาน", `<p>กด <b>＋</b> กรอกชื่องานกับสถานที่ เลือกประเภทงาน (ไม่เลือกก็ได้) (แตะช่องแล้วแตะรายการ ค่าลงช่องทันที · เลือกทีละระดับ หยุดที่ระดับไหนก็ได้) แล้วเลือกผู้รับผิดชอบ ถ้าไม่เลือก งานจะไปอยู่ที่ <b>รอมอบหมาย</b> ให้หัวหน้ามอบต่อ แผนกของงานตามแผนกของผู้รับผิดชอบเสมอ</p>`],
   ["กรองงาน", `<ul><li><b>ปุ่มพื้นที่ (แถวบนสุด):</b> แตะชื่อ Area เพื่อดูเฉพาะพื้นที่นั้น แตะซ้ำหรือแตะ <b>ทุกพื้นที่</b> เพื่อกลับมาดูทั้งหมด · Area ที่เพิ่มในตั้งค่าจะขึ้นเอง</li>
-    <li><b>ตัวกรอง:</b> กดแล้วเลือกกลุ่ม <b>สถานที่</b> <b>ประเภทงาน</b> <b>ส่วน/แผนก</b> หรือ <b>ผู้รับผิดชอบ</b> ติ๊กได้หลายรายการ ใช้พร้อมกันได้</li>
-    <li>ปุ่มที่กำลังกรองอยู่เป็นสีน้ำเงิน และปุ่ม <b>ตัวกรอง</b> บอกว่ากรองเรื่องอะไรอยู่</li>
-    <li><b>ล้าง</b> = เลิกกรองกลุ่มที่เปิดอยู่ (ถ้าไม่ได้เปิดกลุ่มไหน ล้างทุกกลุ่ม) · <b>ปิด</b> = ปิดแผงตัวกรอง โดยยังกรองอยู่</li>
+    <li><b>ตัวกรอง:</b> ปุ่มข้างช่องค้นหา กดแล้วเลือกกลุ่ม <b>สถานที่</b> <b>ประเภทงาน</b> <b>ส่วน/แผนก</b> หรือ <b>ผู้รับผิดชอบ</b> ติ๊กได้หลายรายการ ใช้พร้อมกันได้</li>
+    <li><b>สีน้ำเงิน</b> = ชั้นที่กำลังเปิดเลือกอยู่ · <b>รูปกรวย</b> หลังชื่อปุ่ม = ปุ่มนั้นมีการกรองค้างอยู่</li>
+    <li><b>ล้าง</b> = เลิกกรองกลุ่มที่เปิดอยู่ (ถ้าไม่ได้เปิดกลุ่มไหน ล้างทุกกลุ่ม) · <b>ปิด</b> = ถอยทีละชั้น เช่น รายการย่อยของสถานที่ → กลุ่ม → แผงตัวกรอง โดยยังกรองอยู่</li>
     <li><b>สถานที่:</b> ติ๊กตัวแม่ = รวมรายการย่อยทั้งหมด · กด ▸ เพื่อเปิดดูรายการย่อย · เครื่องจะจำที่เลือกไว้</li><li><b>ส่วน/แผนก:</b> ติ๊กส่วน = รวมทุกแผนกในส่วนนั้น</li><li>กด <b>เฉพาะงานด่วน</b> เพื่อดูแต่งานด่วน</li></ul>`],
   ["อัปเดตงาน", `<ul><li>เปิดงาน แล้วกดสถานะ ยังไม่เริ่ม / กำลังทำ / ติดปัญหา / เสร็จ</li><li>ติดปัญหาต้องบอกว่าติดอะไรอยู่ 1 บรรทัด</li>
     <li>แนบรูปก่อนและหลังรวมกันไม่เกิน 4 รูป แอปย่อให้เอง รูปต้นฉบับยังอยู่ในมือถือ</li><li>เลยกำหนด แอปคำนวณให้</li></ul>`],
@@ -493,31 +494,41 @@ function filterPanel(k) {
   const list = filterRows(k);
   return list.map(([v, t, dep, by]) => `<label class="ck${dep ? " ind" : ""}"><input type="checkbox" data-f="${v}"${by || S.f[k].includes(v) ? " checked" : ""}${by ? " disabled" : ""}> ${esc(t)}</label>`).join("") || `<p class="muted">ยังไม่มีรายการ</p>`;
 }
+// กรวย = มีการกรองค้างอยู่ · จองที่ไว้เสมอ ปุ่มจึงไม่เปลี่ยนขนาด (สีน้ำเงินใช้บอกชั้นที่กำลังเปิด)
+const funnel = (on) => `<svg class="fun${on ? " act" : ""}" viewBox="0 0 12 12" ${on ? 'role="img" aria-label="กรองอยู่"' : 'aria-hidden="true"'}><path d="M0 1h12L7.5 6.2V11l-3-1.6V6.2z"/></svg>`;
+// ปุ่มปิด: ถอยทีละชั้น ระดับลึกสุดของต้นไม้สถานที่ → กลุ่ม → แผง
+function closeLevel() {
+  const f = S.f, open = f.panel === "loc" ? [...view.querySelectorAll('[data-tg][aria-expanded="true"]')].map((b) => b.dataset.tg) : [];
+  if (open.length) { const deep = Math.max(...open.map((id) => chain(id).length)); open.forEach((id) => chain(id).length === deep && f.open.delete(id)); }
+  else if (f.panel) f.panel = "";
+  else f.box = false;
+  renderList();
+}
 // ปุ่มเลือกพื้นที่แบบเร็ว: ติดสีเมื่อกำลังกรองอะไรก็ตามที่อยู่ใต้ Area นั้น
 function areaRow() {
   const areas = live("locs").filter((l) => !byId("locs", l.pa)), f = S.f;
   if (!areas.length) return "";
   return `<div class="chips areas">${chip(!f.loc.length, 'data-a=""', "ทุกพื้นที่")}${areas.map((a) => chip(f.loc.some((id) => chain(id)[0]?.id === a.id), `data-a="${a.id}"`, esc(a.name))).join("")}</div>`;
 }
+const filterBtn = () => chip(S.f.box, `id="fm" aria-expanded="${S.f.box}"`, `ตัวกรอง${funnel(FILTERS.some(([key]) => S.f[key].length))}`);
 function filterBox() {
-  const f = S.f, k = f.panel, used = FILTERS.filter(([key]) => f[key].length);
-  const main = chip(used.length, `id="fm" aria-expanded="${f.box}"`, `ตัวกรอง${used.length ? ": " + used.map(([, t]) => t).join(", ") : ""} ${f.box ? "▴" : "▾"}`);
-  if (!f.box) return `<div class="fmain">${main}</div>`;
-  return `<div class="fmain">${main}</div><div class="panel">
-    <div class="seg four filters">${FILTERS.map(([key, t]) => chip(f[key].length, `data-p="${key}"${key === "loc" ? ' id="lb"' : ""} aria-expanded="${k === key}"`, `${t}${f[key].length ? " " + f[key].length : ""} ${k === key ? "▴" : "▾"}`)).join("")}</div>
+  const f = S.f, k = f.panel;
+  if (!f.box) return "";
+  return `<div class="panel">
+    <div class="seg four filters">${FILTERS.map(([key, t]) => chip(k === key, `data-p="${key}"${key === "loc" ? ' id="lb"' : ""} aria-expanded="${k === key}"`, `${t}${f[key].length ? " " + f[key].length : ""}${funnel(f[key].length)}`)).join("")}</div>
     ${k ? filterPanel(k) : ""}
     <div class="seg fbtns"><button class="btn" id="fc">ล้าง</button><button class="btn" id="fx">ปิด</button></div></div>`;
 }
 function renderList() {
   const f = S.f, base = openTasks().filter(matchF), n = (k) => base.filter(TESTS[k]).length, k = f.box ? f.panel : "";
   const x = view.querySelector(".areas")?.scrollLeft || 0;
-  view.innerHTML = `<div class="tools">${areaRow()}<input type="search" id="q" placeholder="ค้นหางาน สถานที่ ชื่อคน" aria-label="ค้นหา" value="${esc(f.txt)}">
+  view.innerHTML = `<div class="tools">${areaRow()}<div class="srow"><input type="search" id="q" placeholder="ค้นหางาน สถานที่ ชื่อคน" aria-label="ค้นหา" value="${esc(f.txt)}">${filterBtn()}</div>
     ${filterBox()}
     <div class="chips">${[["open", "ค้าง"], ["late", "เลยกำหนด"], ["stuck", "ติดปัญหา"], ["wait", "รอมอบหมาย"]].map(([k, t]) => chip(f.st === k, `data-st="${k}"`, `${t} ${n(k)}`)).join("")}${chip(f.st === "done", 'data-st="done"', "เสร็จ")}${chip(f.urg, 'id="fu"', "เฉพาะงานด่วน")}</div></div><div id="list"></div>`;
   if (x) view.querySelector(".areas").scrollLeft = x;
   view.querySelectorAll("[data-a]").forEach((b) => b.onclick = () => { const id = b.dataset.a; setLocs(!id || (f.loc.length === 1 && f.loc[0] === id) ? [] : [id]); });
   $("#fm").onclick = () => { f.box = !f.box; renderList(); };
-  if ($("#fx")) $("#fx").onclick = () => { f.box = false; f.panel = ""; renderList(); };
+  if ($("#fx")) $("#fx").onclick = closeLevel;
   if ($("#fc")) $("#fc").onclick = () => { (k ? [k] : FILTERS.map(([key]) => key)).forEach((key) => { if (key !== "loc") f[key] = []; }); !k || k === "loc" ? setLocs([]) : renderList(); };
   $("#q").oninput = (e) => { f.txt = e.target.value; drawList(); };
   view.querySelectorAll("[data-p]").forEach((b) => b.onclick = () => { f.panel = k === b.dataset.p ? "" : b.dataset.p; renderList(); });

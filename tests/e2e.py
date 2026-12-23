@@ -115,14 +115,29 @@ try:
     g.screenshot(path="s11.png"); g.click("#fc"); g.wait_for_timeout(200); ck("ล้างตัวกรอง","แทนผู้บริหาร" in g.inner_text("#list"))
     # ---------- v1.15 ปุ่มพื้นที่และปุ่มตัวกรองรวม ----------
     cls=lambda s: g.get_attribute(s,"class")
-    g.click("#fx"); ck("ปุ่มปิดแผงตัวกรอง",g.locator(".panel").count()==0 and "on" not in cls("#fm"))
+    fun=lambda s: g.locator(s+" .fun.act").count()==1
+    on=lambda s: "on" in cls(s).split()
+    g.click(f"[data-tg='{ho}']") if g.get_attribute(f"[data-tg='{ho}']","aria-expanded")!="true" else None
+    g.click(f"[data-tg='{br}']") if g.get_attribute(f"[data-tg='{br}']","aria-expanded")!="true" else None
+    op=lambda i: g.get_attribute(f"[data-tg='{i}']","aria-expanded") if g.locator(f"[data-tg='{i}']").count() else None
+    ck("ไฮไลท์ตามชั้นที่เปิด",on("#fm") and on("#lb") and not on("[data-p=type]") and g.eval_on_selector(f"[data-tg='{ho}']","e=>getComputedStyle(e).backgroundColor")=="rgb(26, 70, 186)")
+    for _ in range(6):
+        if op(br)!="true": break
+        g.click("#fx")
+    ck("ปิดชั้นลึกก่อน",op(br)=="false" and op(ho)=="true" and on("#lb"))
+    g.click("#fx"); ck("ปิดชั้นถัดมา",op(ho)=="false" and on("#lb"))
+    g.click("#fx"); ck("ปิดกลุ่ม แผงยังอยู่",g.locator(".panel").count()==1 and not on("#lb"))
+    g.click("#fx"); ck("ปิดแผงตัวกรอง",g.locator(".panel").count()==0 and not on("#fm") and not fun("#fm"))
+    bx=g.locator("#q").bounding_box(); by=g.locator("#fm").bounding_box(); ck("ค้นหากับตัวกรองอยู่บรรทัดเดียว",abs(bx["y"]-by["y"])<2 and by["x"]>bx["x"]+bx["width"])
+    w0=by["width"]
     ck("ปุ่มพื้นที่ครบทุก Area",g.locator("[data-a]").count()==1+len([l for l in db()["locs"] if not l.get("pa") and not l.get("hide")]))
     g.click(f"[data-a='{ho}']"); g.wait_for_timeout(150)
-    ck("แตะ Area กรองทันทีและไฮไลท์",g.locator("[data-p]").count()==0 and "เปลี่ยนหลอดไฟ" in g.inner_text("#list") and "แทนผู้บริหาร" not in g.inner_text("#list") and "on" in cls(f"[data-a='{ho}']") and "on" in cls("#fm") and "สถานที่" in g.inner_text("#fm"))
+    ck("แตะ Area กรองทันทีและไฮไลท์",g.locator("[data-p]").count()==0 and "เปลี่ยนหลอดไฟ" in g.inner_text("#list") and "แทนผู้บริหาร" not in g.inner_text("#list") and on(f"[data-a='{ho}']"))
+    ck("กรองค้างไว้ = กรวย ไม่เปลี่ยนสีและขนาด",fun("#fm") and not on("#fm") and g.locator("#fm").bounding_box()["width"]==w0)
     g.screenshot(path="s16.png"); g.click("#fm"); g.click("#lb"); g.click(f"[data-tg='{ho}']") if not g.is_visible(f"[data-l='{br}']") else None; g.uncheck(f"[data-l='{ho}']"); g.check(f"[data-l='{br}']"); g.wait_for_timeout(150)
     ck("กรองรายการย่อย ปุ่ม Area ยังไฮไลท์","on" in cls(f"[data-a='{ho}']"))
-    g.screenshot(path="s17.png",full_page=True); g.click("[data-a='']"); g.click(f"[data-a='{ho}']"); g.click(f"[data-a='{ho}']"); g.wait_for_timeout(150); ck("แตะ Area ซ้ำ = เลิกกรอง","แทนผู้บริหาร" in g.inner_text("#list") and "on" not in cls("#fm"))
-    g.click("#fx")
+    g.screenshot(path="s17.png",full_page=True); g.click("[data-a='']"); g.click(f"[data-a='{ho}']"); g.click(f"[data-a='{ho}']"); g.wait_for_timeout(150); ck("แตะ Area ซ้ำ = เลิกกรอง","แทนผู้บริหาร" in g.inner_text("#list") and not fun("#fm"))
+    g.click("#fm")
     go("#/settings")
     def edit(i):
         if not g.is_visible(f"[data-ed='locs|{i}']"): g.click("[data-k=locs] summary")
