@@ -4,8 +4,10 @@
 
 ## ไฟล์
 - `app.js` แอปทั้งหมด · `styles.css` · `index.html` · `sw.js` · `version.json`
-- `firestore.rules` กฎสิทธิ์ (ฉบับที่ Publish แล้วตรงกับไฟล์นี้)
+- `firestore.rules` กฎสิทธิ์ (v1.6 เปลี่ยนแล้ว ต้อง Publish ใหม่)
 - `tests/` ทดสอบด้วย Playwright กับ Firebase จำลองที่บังคับใช้ `firestore.rules` จริง (`rules.js` คือตัวตีความ rules, `fs.js` คือ Firestore จำลอง) · ต้องมี python playwright + chromium + pillow
+
+- สิทธิ์ดู (v1.6): งานที่ไม่จำกัด (`lim:false`) สมาชิกทุกบทบาทเห็นหมด รวม Staff ข้ามแผนก (เจ้าของเลือก "ตอนนี้") · สิทธิ์แก้เหมือนเดิม · **ต้อง Publish rules ก่อน push แอปขึ้น main**
 
 ## ข้อมูล (Firestore) เวลาเป็น ms
 - `users/{uid}` = `{name,email,role,dept,at}` · role: admin / head / exec / staff / pending / off · dept เป็น id ของแผนกหรือของส่วน

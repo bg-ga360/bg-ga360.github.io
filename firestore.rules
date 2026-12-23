@@ -1,5 +1,5 @@
 rules_version = '2';
-// GA360 v1.0 — คัดลอกไปวางใน Firebase Console > Firestore > Rules แล้วกด Publish
+// GA360 v1.6 — คัดลอกไปวางใน Firebase Console > Firestore > Rules แล้วกด Publish
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -14,8 +14,7 @@ service cloud.firestore {
     // ---------- สิทธิ์ต่องาน ----------
     function canRead(d) {
       return ok() && (me().role == 'admin'
-        || (d.lim == false && me().role in ['head', 'exec'])
-        || (d.lim == false && me().role == 'staff' && me().dept != '' && d.dept == me().dept)
+        || (d.lim == false && me().role in ['head', 'exec', 'staff'])
         || (uid() in d.see && me().role in ['head', 'exec', 'staff']));
     }
     function canEdit(d) {

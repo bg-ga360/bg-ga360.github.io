@@ -53,7 +53,7 @@ try:
     g.click("form .pri"); g.wait_for_selector("article"); g.wait_for_selector(".ph img"); T=g.evaluate("location.hash").split("/")[-1]
     ph=[v for k,v in g.evaluate("__fs.load()").items() if f"tasks/{T}/p/" in k][0]; print("photo KB",ph["b"]["_n"]//1024)
     ck("staff แก้งานรอมอบหมายของตัวเอง",g.is_visible("a[href^='#/edit']"))
-    login("s3"); go("#/t/"+T); ck("staff ต่างแผนกเปิดไม่ได้","เปิดงานนี้ไม่ได้" in g.inner_text("#view"))
+    login("s3"); go("#/t/"+T); g.wait_for_selector("article"); ck("staff ต่างแผนกดูได้ แก้ไม่ได้",not g.is_visible("[data-s=done]") and not g.is_visible("#cx") and not g.is_visible("a[href^='#/edit']"))
     login("s2"); ck("staff แผนกเดียวกันเห็นในรายการ","ท่อรั่ว" in g.inner_text("#view")); go("#/t/"+T); g.wait_for_selector("article"); ck("แต่แก้ไม่ได้",not g.is_visible("[data-s=done]") and not g.is_visible("#cx"))
     login("ha"); go("#/edit/"+T); g.wait_for_selector("form"); g.select_option("#to","u_s3"); g.fill("#due","2026-01-05"); g.check("[name=meets]"); g.check("[name=urg]"); g.click("form .pri"); g.wait_for_selector("article")
     t=g.evaluate(f"__fs.load()['tasks/{T}']"); ck("หัวหน้ามอบข้ามแผนก",t["by"]=="u_ha" and t["dept"]==dep["PM"] and set(t["see"])=={"u_s1","u_ha","u_s3"})
@@ -69,7 +69,7 @@ try:
     login("ha"); go("#/new"); g.fill("#t","ล้างแอร์ในบ้าน"); g.select_option("#loc",loc["บ้านลับ"]); g.select_option("#to","u_s1"); g.click("form .pri"); g.wait_for_timeout(200); ck("เตือนผู้รับนอกรายชื่อ","ไม่ได้อยู่ในรายชื่อ" in g.inner_text(".msg"))
     g.select_option("#to","u_ha"); g.select_option("#by","u_ex"); g.click("form .pri"); g.wait_for_selector("article"); T2=g.evaluate("location.hash").split("/")[-1]; ck("งานลับไม่มีปุ่ม LINE",not g.is_visible("#ln"))
     go("#/new"); g.fill("#t","แทนผู้บริหาร มอบ PM"); g.select_option("#loc",loc["โรงงาน"]); g.select_option("#to","u_s3"); g.select_option("#by","u_ex"); g.click("form .pri"); g.wait_for_selector("article"); ck("หัวหน้าสร้างแทนผู้บริหาร",True)
-    for e,want in (("ex",1),("boss",1),("hb",0),("s1",0)):
+    for e,want in (("ex",1),("boss",1),("hb",0),("s1",0),("s3",0)):
         login(e); ck(f"งานลับ {e}",("ล้างแอร์" in g.inner_text("#view"))==bool(want))
     # raw attacks
     A="async([a,T,T2,dep,loc])=>{const f=__fs,D=p=>f.doc({},...p.split('/'));const t=f.load()['tasks/'+T];const X={role:()=>f.updateDoc(D('users/u_s2'),{role:'admin'}),status:()=>f.updateDoc(D('tasks/'+T),{st:'done',open:false}),read2:()=>f.getDoc(D('tasks/'+T2)),cfg:()=>f.setDoc(D('meta/config'),{lim:{}}),del:()=>f.deleteDoc(D('tasks/'+T)),fakecr:()=>f.setDoc(D('tasks/zz'),{...t,cr:'u_ha'}),hide:()=>f.setDoc(D('tasks/zz'),{...t,cr:'u_s2',by:'u_s2',to:'u_s2',dept:dep,loc,lim:false,see:['u_s2']}),spoof:()=>f.setDoc(D('tasks/'+T+'/c/q'),{k:'c',by:'u_ha',at:1,x:'x'}),users:()=>f.getDocs(f.collection({},'users')),log:()=>f.setDoc(D('tasks/'+T+'/c/q'),{k:'s',by:'u_s2',at:1,x:'x'})};try{await X[a]();return false}catch(e){return e.code==='permission-denied'}}"
