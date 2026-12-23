@@ -105,7 +105,7 @@ try:
     g.click(f"[data-rm='{br}']"); g.wait_for_timeout(300); ck("ลบแม่ที่มีลูกไม่ได้",br in [l["id"] for l in db()["locs"]] and "รายการย่อย" in g.inner_text("#toast"))
     go("#/new"); g.fill("#t","เปลี่ยนหลอดไฟ"); g.select_option("#loc",ho); g.select_option("#loc1",br); g.select_option("#loc2",bd); g.screenshot(path="s10.png"); g.click("form .pri"); g.wait_for_selector("article"); T3=g.evaluate("location.hash").split("/")[-1]
     ck("งานเก็บระดับลึกสุดและแสดงเส้นทางเต็ม",g.evaluate(f"__fs.load()['tasks/{T3}'].loc")==bd and "HO › สาขา ก › อาคาร ก" in g.inner_text("dl"))
-    go("#/"); g.wait_for_timeout(200); g.click("#lb"); g.check(f"[data-l='{ho}']"); g.wait_for_timeout(200)
+    go("#/"); g.wait_for_timeout(200); g.click("#fm"); g.click("#lb"); g.check(f"[data-l='{ho}']"); g.wait_for_timeout(200)
     ck("กรองแม่เห็นงานลูก","เปลี่ยนหลอดไฟ" in g.inner_text("#list") and "แทนผู้บริหาร" not in g.inner_text("#list") and "สถานที่ 1" in g.inner_text("#lb"))
     g.check(f"[data-l='{ids()['โรงงาน']}']"); g.wait_for_timeout(200); ck("ติ๊กข้ามกลุ่ม","เปลี่ยนหลอดไฟ" in g.inner_text("#list") and "แทนผู้บริหาร" in g.inner_text("#list"))
     g.click(f"[data-tg='{ho}']"); g.click(f"[data-tg='{br}']"); g.uncheck(f"[data-l='{bd}']"); g.wait_for_timeout(200)
@@ -113,6 +113,16 @@ try:
     g.check(f"[data-l='{bd}']"); g.uncheck(f"[data-l='{ho}']"); g.check(f"[data-l='{room}']") if g.is_visible(f"[data-l='{room}']") else (g.click(f"[data-tg='{bd}']"),g.check(f"[data-l='{room}']")); g.wait_for_timeout(200)
     ck("ลูกเดียวติ๊กครบ = ติ๊กแม่",g.is_checked(f"[data-l='{ho}']"))
     g.screenshot(path="s11.png"); g.click("#fc"); g.wait_for_timeout(200); ck("ล้างตัวกรอง","แทนผู้บริหาร" in g.inner_text("#list"))
+    # ---------- v1.15 ปุ่มพื้นที่และปุ่มตัวกรองรวม ----------
+    cls=lambda s: g.get_attribute(s,"class")
+    g.click("#fx"); ck("ปุ่มปิดแผงตัวกรอง",g.locator(".panel").count()==0 and "on" not in cls("#fm"))
+    ck("ปุ่มพื้นที่ครบทุก Area",g.locator("[data-a]").count()==1+len([l for l in db()["locs"] if not l.get("pa") and not l.get("hide")]))
+    g.click(f"[data-a='{ho}']"); g.wait_for_timeout(150)
+    ck("แตะ Area กรองทันทีและไฮไลท์",g.locator("[data-p]").count()==0 and "เปลี่ยนหลอดไฟ" in g.inner_text("#list") and "แทนผู้บริหาร" not in g.inner_text("#list") and "on" in cls(f"[data-a='{ho}']") and "on" in cls("#fm") and "สถานที่" in g.inner_text("#fm"))
+    g.screenshot(path="s16.png"); g.click("#fm"); g.click("#lb"); g.click(f"[data-tg='{ho}']") if not g.is_visible(f"[data-l='{br}']") else None; g.uncheck(f"[data-l='{ho}']"); g.check(f"[data-l='{br}']"); g.wait_for_timeout(150)
+    ck("กรองรายการย่อย ปุ่ม Area ยังไฮไลท์","on" in cls(f"[data-a='{ho}']"))
+    g.screenshot(path="s17.png",full_page=True); g.click("[data-a='']"); g.click(f"[data-a='{ho}']"); g.click(f"[data-a='{ho}']"); g.wait_for_timeout(150); ck("แตะ Area ซ้ำ = เลิกกรอง","แทนผู้บริหาร" in g.inner_text("#list") and "on" not in cls("#fm"))
+    g.click("#fx")
     go("#/settings")
     def edit(i):
         if not g.is_visible(f"[data-ed='locs|{i}']"): g.click("[data-k=locs] summary")
@@ -153,7 +163,10 @@ try:
     T4=g.evaluate("location.hash").split("/")[-1]; ck("งานเก็บประเภท",g.evaluate(f"__fs.load()['tasks/{T4}'].type")=="t_garden" and "งานต้นไม้และสวน" in g.inner_text("dl"))
     go("#/edit/"+T4); g.wait_for_selector("form"); g.select_option("#type","t_water"); g.click("form .pri"); g.wait_for_selector("article"); g.wait_for_timeout(200); ck("แก้ประเภทลงประวัติ","ประเภทงาน: งานประปา" in g.inner_text(".tl"))
     go("#/"); g.wait_for_timeout(200); lt=lambda: g.inner_text("#list")
+    def box():
+        if not g.locator("#fx").count(): g.click("#fm")
     def tick(k,v,on=True):
+        box()
         if g.get_attribute(f"[data-p={k}]","aria-expanded")!="true": g.click(f"[data-p={k}]")
         (g.check if on else g.uncheck)(f"[data-f='{v}']"); g.wait_for_timeout(150)
     tick("type","t_water"); ck("กรองประเภทงาน","ตัดหญ้า" in lt() and "แทนผู้บริหาร" not in lt() and "ประเภทงาน 1" in g.inner_text("[data-p=type]"))
@@ -167,11 +180,11 @@ try:
     go("#/settings"); edit(room); pick("#xa","HO"); ck("ช่องระดับตามตัวแม่",g.inner_text("#xv + .ddb")!=""); g.click("#xv + .ddb"); g.screenshot(path="s13.png"); g.keyboard.press("Escape"); ck("Esc ไม่ปิดหน้าต่าง",g.is_visible("dialog") and not g.is_visible(".ddl")); g.click("#dc")
     go("#/meet"); g.click("text=GA รายสัปดาห์"); g.wait_for_timeout(300); g.screenshot(path="s4.png",full_page=True)
     go("#/t/"+T); g.wait_for_selector("article"); g.click("[data-s=done]"); g.wait_for_timeout(300); go("#/meet"); g.wait_for_timeout(300); ck("เสร็จขึ้นหน้าประชุม",g.inner_text("#nd")=="1")
-    go("#/"); g.wait_for_timeout(200); g.click("[data-st=done]"); g.wait_for_timeout(200); ck("แท็บเสร็จ","ท่อรั่ว" in g.inner_text("#list")); g.click("[data-st=open]"); g.click("[data-p=type]"); g.wait_for_timeout(200); g.screenshot(path="s5.png")
+    go("#/"); g.wait_for_timeout(200); g.click("[data-st=done]"); g.wait_for_timeout(200); ck("แท็บเสร็จ","ท่อรั่ว" in g.inner_text("#list")); g.click("[data-st=open]"); g.click("#fm") if not g.locator("#fx").count() else None; g.click("[data-p=type]"); g.wait_for_timeout(200); g.screenshot(path="s5.png")
     go("#/settings"); 
     if not g.is_visible("#ex"): g.click("[data-k=exp] summary")
     with g.expect_download() as d: g.click("#ex")
-    d.value.save_as("o.csv"); ck("Export",open("o.csv",encoding="utf-8-sig").read().count("\n")==5 and "งานประปา" in open("o.csv",encoding="utf-8-sig").read() and "HO › สาขา ก › อาคาร ก" in open("o.csv",encoding="utf-8-sig").read()); g.screenshot(path="s6.png",full_page=True)
+    d.value.save_as("o.csv"); ck("Export",open("o.csv",encoding="utf-8-sig").read().count("\n")==5 and "งานประปา" in open("o.csv",encoding="utf-8-sig").read() and "HO › สาขา ก › อาคาร ก" in open("o.csv",encoding="utf-8-sig").read() and "Jan 2026" in open("o.csv",encoding="utf-8-sig").read()); g.screenshot(path="s6.png",full_page=True)
     go("#/t/"+T); g.wait_for_selector("article"); g.click("#rm"); g.wait_for_timeout(500); ck("ลบงานหมดรูปและความเห็น",not [k for k in g.evaluate("Object.keys(__fs.load())") if T in k])
     g.set_viewport_size({"width":1280,"height":800}); go("#/"); g.wait_for_timeout(200); g.screenshot(path="s7.png")
     for h in ("#/","#/mine","#/meet","#/new","#/settings"):
@@ -179,7 +192,22 @@ try:
         if w>360: ck("ล้นจอ "+h+str(w),False)
     go("#/settings"); ck("ชื่อผู้ใช้ด้านบน",g.is_visible("#me") and g.inner_text("#me")!="" and g.inner_text("#me") in g.inner_text("#view"))
     ck("วันที่บนหัวแอป",str(__import__("datetime").date.today().year) in g.inner_text("#date") and g.inner_text("#date").isascii() and g.locator(".helpbtn").count()==0); g.screenshot(path="s15.png",full_page=True)
-    g.click(".menulink"); g.wait_for_timeout(200); ck("เปิดคู่มือจากตั้งค่า","คู่มือ" in g.inner_text("#view h2")); go("#/settings")
+    g.click(".menulink"); g.wait_for_timeout(200); ck("เปิดคู่มือจากตั้งค่า","คู่มือ" in g.inner_text("#view h2")); ck("คู่มือไม่แสดงประวัติเวอร์ชัน","ประวัติการแก้ไข" not in g.inner_text("#view")); go("#/settings")
+    # ---------- v1.15 รูปแบบวันที่ และย่อ/เปิดลำดับชั้น ----------
+    g.click("[data-k=locs] summary") if not g.is_visible("[data-ed='locs|']") else None
+    n=g.locator("[data-k=locs] .it").count(); g.click("[data-all='0']"); g.wait_for_timeout(150); m=g.locator("[data-k=locs] .it").count()
+    ck("ย่อทั้งหมดเหลือแต่บนสุด",m<n and m==len([l for l in db()["locs"] if not l.get("pa")]))
+    g.click(f"[data-fold='{ho}']"); g.wait_for_timeout(150); ck("เปิดทีละชั้น",m<g.locator("[data-k=locs] .it").count()<n); g.screenshot(path="s18.png",full_page=True)
+    g.click("[data-all='1']"); g.wait_for_timeout(150); ck("เปิดทั้งหมด",g.locator("[data-k=locs] .it").count()==n)
+    g.click("[data-df=th]"); g.wait_for_timeout(150); y=__import__("datetime").date.today().year
+    ck("หัวแอปเป็นไทย พ.ศ.",str(y+543) in g.inner_text("#date") and not g.inner_text("#date").isascii())
+    g.evaluate("""id=>{const d=JSON.parse(localStorage.getItem('__db'));d['tasks/'+id+'/c/old']={k:'s',by:'u_boss',at:Date.now(),x:'แก้ไขงาน\\nกำหนดเสร็จ: ไม่กำหนด → 5 ม.ค. 2026'};localStorage.setItem('__db',JSON.stringify(d))}""",T4)
+    go("#/edit/"+T4); g.wait_for_selector("form"); g.fill("#due","2026-03-09"); ck("ช่องกำหนดเสร็จตามรูปแบบ","2569" in g.inner_text("#duev")); g.screenshot(path="s19.png",full_page=True); g.click("form .pri"); g.wait_for_selector("article"); g.wait_for_timeout(300)
+    tl=g.inner_text(".tl"); ck("ประวัติเก่าและใหม่เป็น พ.ศ.","5 ม.ค. 2569" in tl and "9 มี.ค. 2569" in tl and "2026" not in tl and "9 มี.ค. 2569" in g.inner_text("dl"))
+    go("#/"); g.wait_for_timeout(200); g.click("[data-st=done]"); g.wait_for_timeout(200); ck("รายการเดือนเป็น พ.ศ.",str(y+543) in g.inner_text("#mon + .ddb")); g.click("[data-st=open]")
+    go("#/settings"); g.click("[data-df=en]"); g.wait_for_timeout(150); go("#/t/"+T4); g.wait_for_selector("article"); g.wait_for_timeout(200)
+    tl=g.inner_text(".tl"); ck("สลับกลับเป็นอังกฤษ ค.ศ.","5 Jan 2026" in tl and "9 Mar 2026" in tl and "9 Mar 2026" in g.inner_text("dl") and g.inner_text("#date").isascii())
+    go("#/settings")
     g.click("#chk"); g.wait_for_timeout(300); ck("ตรวจเวอร์ชันล่าสุด","ล่าสุดแล้ว" in g.inner_text("#toast"))
     g.route("**/version.json*", lambda r: r.fulfill(body='{"v":"9.9"}')); g.click("#chk"); g.wait_for_timeout(300); ck("พบเวอร์ชันใหม่","9.9" in g.inner_text("#chk")); g.screenshot(path="s14.png")
     cdp=g.context.new_cdp_session(g); m=json.loads(cdp.send("Page.getAppManifest")["data"])

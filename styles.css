@@ -113,3 +113,12 @@ select:disabled,input:disabled{opacity:.55}
 .filters{margin:8px 0 4px}
 .filters .chip{min-width:0;overflow:hidden;text-overflow:ellipsis}
 .ck.ind{padding-left:24px}
+/* ---------- v1.15 ---------- */
+.areas{margin-top:0;margin-bottom:8px}
+.fmain{margin-top:8px}.fmain .chip{display:block;width:100%;min-height:40px;overflow:hidden;text-overflow:ellipsis}
+.panel .filters{margin-top:4px}
+.fbtns{margin:8px 0 0}.fbtns .btn{margin:0;background:var(--card)}
+.it .tg{margin-right:-4px}
+.dt{position:relative}.dt .ddb{cursor:default}
+.dt input{position:absolute;inset:0;height:100%;opacity:0}
+.dt:focus-within .ddb{outline:2px solid var(--pri);outline-offset:-1px}

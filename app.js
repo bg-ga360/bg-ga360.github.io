@@ -9,8 +9,10 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 
-const APP_VERSION = "1.14";
+const APP_VERSION = "1.15";
+// บันทึกเวอร์ชันสำหรับผู้พัฒนา ไม่แสดงในแอป
 const CHANGELOG = [
+  ["1.15", "ตั้งค่าสถานที่ย่อและเปิดตามลำดับชั้นได้ · หน้าแรกมีปุ่มเลือกตาม Area และรวมตัวกรองไว้ในปุ่มตัวกรอง · เลือกรูปแบบวันที่ ไทย พ.ศ. หรืออังกฤษ ค.ศ. ได้ · คู่มือไม่แสดงประวัติเวอร์ชัน"],
   ["1.14", "วันที่บนหัวแอปเป็นภาษาอังกฤษ"],
   ["1.13", "เอาปุ่มคู่มือออกจากหัวแอป เปิดคู่มือได้จากเมนูในหน้าตั้งค่า"],
   ["1.12", "เปลี่ยนปุ่มคู่มือเป็นรูปหนังสือ และแสดงวันที่วันนี้ที่หัวแอป"],
@@ -33,7 +35,7 @@ const HELP = [
     <li>เปิดอีเมล หาอีเมลจาก GA360 <b>ถ้าไม่เจอให้ดูใน Junk Email</b> แล้วกดลิงก์ยืนยัน</li>
     <li>กลับมาที่แอป กด <b>ยืนยันแล้ว ตรวจอีกครั้ง</b> แล้วรอผู้ดูแลอนุมัติ</li></ol>
     <p>ถ้าลิงก์บอกว่าหมดอายุหรือใช้แล้ว ให้ลองกดตรวจอีกครั้งก่อน ถ้ายังไม่ผ่านค่อยส่งอีเมลใหม่ · คนไม่มีอีเมลบริษัทให้แจ้งผู้ดูแลใส่อีเมลส่วนตัวในรายชื่อก่อน</p>`],
-  ["ชื่อผู้ใช้และเวอร์ชัน", `<ul><li>ชื่อของคุณอยู่แถบด้านบน แตะเพื่อไปหน้าตั้งค่า</li><li>วันที่วันนี้ (ภาษาอังกฤษ เช่น 23 Dec 2026) อยู่ใต้ชื่อแอป</li><li>เปิดคู่มือได้ที่ ตั้งค่า → คู่มือและประวัติการแก้ไข</li><li>หน้าตั้งค่า กด <b>ตรวจเวอร์ชัน</b> ถ้ามีเวอร์ชันใหม่ กดปุ่มเดิมอีกครั้งเพื่ออัปเดต</li></ul>`],
+  ["ชื่อผู้ใช้และเวอร์ชัน", `<ul><li>ชื่อของคุณอยู่แถบด้านบน แตะเพื่อไปหน้าตั้งค่า</li><li>วันที่วันนี้อยู่ใต้ชื่อแอป</li><li><b>รูปแบบวันที่:</b> หน้าตั้งค่า เลือก <b>ภาษาไทย พ.ศ.</b> (23 ธ.ค. 2569) หรือ <b>ภาษาอังกฤษ ค.ศ.</b> (23 Dec 2026) มีผลทุกหน้า ข้อความที่แชร์ และไฟล์ Export · จำแยกแต่ละเครื่อง · หน้าปฏิทินที่เด้งตอนเลือกวันใช้ภาษาตามมือถือ</li><li>เปิดคู่มือได้ที่ ตั้งค่า → คู่มือการใช้งาน</li><li>หน้าตั้งค่า กด <b>ตรวจเวอร์ชัน</b> ถ้ามีเวอร์ชันใหม่ กดปุ่มเดิมอีกครั้งเพื่ออัปเดต</li></ul>`],
   ["เปิดข้อมูลไม่ได้", `<p>กด <b>ลองอีกครั้ง</b> ถ้ายังไม่ได้ให้ออกจากระบบแล้วเข้าใหม่</p>`],
   ["ติดตั้งบนมือถือ", `<ul><li><b>Android:</b> เปิดด้วย Chrome กดจุด 3 จุด → เพิ่มลงในหน้าจอหลัก (บางเครื่องชื่อ Install and create shortcut) → Install ถ้าไอคอนไม่ขึ้น ให้เลือก Create shortcut แทน</li><li><b>iPhone:</b> เปิดด้วย Safari กดปุ่มแชร์ → เพิ่มไปยังหน้าจอโฮม</li></ul><p>ถ้าแอปเปลี่ยนสีแล้ว แต่แถบขอบจอล่างหรือไอคอนยังเป็นสีเดิม ให้ถอนแอปออกแล้วเพิ่มใหม่ ข้อมูลไม่หาย</p>`],
   ["บทบาท", `<ul><li><b>ผู้ดูแล:</b> ทำได้ทุกอย่าง อนุมัติคนเข้า ตั้งค่า และลบงาน</li>
@@ -42,14 +44,18 @@ const HELP = [
     <li><b>Staff:</b> สร้างงาน เห็นงานทุกแผนก แก้ได้เฉพาะงานที่ตัวเองรับผิดชอบ หรืองานที่สร้างแล้วยังไม่มีคนรับ</li></ul>
     <p>งานที่มี 🔒 เห็นเฉพาะคนที่ผู้ดูแลเลือกไว้</p>`],
   ["สร้างและมอบงาน", `<p>กด <b>＋</b> กรอกชื่องานกับสถานที่ เลือกประเภทงาน (ไม่เลือกก็ได้) (แตะช่องแล้วแตะรายการ ค่าลงช่องทันที · เลือกทีละระดับ หยุดที่ระดับไหนก็ได้) แล้วเลือกผู้รับผิดชอบ ถ้าไม่เลือก งานจะไปอยู่ที่ <b>รอมอบหมาย</b> ให้หัวหน้ามอบต่อ แผนกของงานตามแผนกของผู้รับผิดชอบเสมอ</p>`],
-  ["กรองงาน", `<p>ในหน้ารายการมีปุ่ม <b>สถานที่</b> <b>ประเภทงาน</b> <b>ส่วน/แผนก</b> และ <b>ผู้รับผิดชอบ</b> กดแล้วติ๊กได้หลายรายการ ใช้พร้อมกันได้ ตัวเลขบนปุ่มคือจำนวนที่ติ๊ก กด <b>ล้าง</b> เพื่อเลิกกรองเรื่องนั้น · กด <b>เฉพาะงานด่วน</b> เพื่อดูแต่งานด่วน</p>
-    <ul><li><b>สถานที่:</b> ติ๊กตัวแม่ = รวมรายการย่อยทั้งหมด · กด ▸ เพื่อเปิดดูรายการย่อย · เครื่องจะจำที่เลือกไว้</li><li><b>ส่วน/แผนก:</b> ติ๊กส่วน = รวมทุกแผนกในส่วนนั้น</li></ul>`],
+  ["กรองงาน", `<ul><li><b>ปุ่มพื้นที่ (แถวบนสุด):</b> แตะชื่อ Area เพื่อดูเฉพาะพื้นที่นั้น แตะซ้ำหรือแตะ <b>ทุกพื้นที่</b> เพื่อกลับมาดูทั้งหมด · Area ที่เพิ่มในตั้งค่าจะขึ้นเอง</li>
+    <li><b>ตัวกรอง:</b> กดแล้วเลือกกลุ่ม <b>สถานที่</b> <b>ประเภทงาน</b> <b>ส่วน/แผนก</b> หรือ <b>ผู้รับผิดชอบ</b> ติ๊กได้หลายรายการ ใช้พร้อมกันได้</li>
+    <li>ปุ่มที่กำลังกรองอยู่เป็นสีน้ำเงิน และปุ่ม <b>ตัวกรอง</b> บอกว่ากรองเรื่องอะไรอยู่</li>
+    <li><b>ล้าง</b> = เลิกกรองกลุ่มที่เปิดอยู่ (ถ้าไม่ได้เปิดกลุ่มไหน ล้างทุกกลุ่ม) · <b>ปิด</b> = ปิดแผงตัวกรอง โดยยังกรองอยู่</li>
+    <li><b>สถานที่:</b> ติ๊กตัวแม่ = รวมรายการย่อยทั้งหมด · กด ▸ เพื่อเปิดดูรายการย่อย · เครื่องจะจำที่เลือกไว้</li><li><b>ส่วน/แผนก:</b> ติ๊กส่วน = รวมทุกแผนกในส่วนนั้น</li><li>กด <b>เฉพาะงานด่วน</b> เพื่อดูแต่งานด่วน</li></ul>`],
   ["อัปเดตงาน", `<ul><li>เปิดงาน แล้วกดสถานะ ยังไม่เริ่ม / กำลังทำ / ติดปัญหา / เสร็จ</li><li>ติดปัญหาต้องบอกว่าติดอะไรอยู่ 1 บรรทัด</li>
     <li>แนบรูปก่อนและหลังรวมกันไม่เกิน 4 รูป แอปย่อให้เอง รูปต้นฉบับยังอยู่ในมือถือ</li><li>เลยกำหนด แอปคำนวณให้</li></ul>`],
   ["ใช้คู่กับ LINE", `<p>คุยและส่งรูปใน LINE ได้ตามปกติ แต่ <b>งานที่ต้องตาม ต้องอยู่ในแอป</b> เปิดงานแล้วกด <b>แชร์ไป LINE</b> เพื่อส่งสรุปพร้อมลิงก์เข้ากลุ่ม งานที่มี 🔒 แชร์ไม่ได้</p>`],
   ["ประชุม", `<p>เมนู <b>ประชุม</b> เลือกชื่อการประชุม จะเห็นงานติดปัญหาและเลยกำหนดก่อน ตามด้วยงานค้าง และงานที่เสร็จใน 7 วัน</p>`],
   ["ตั้งค่า (ผู้ดูแล)", `<ul><li>อนุมัติคน เลือกบทบาทและแผนก</li><li>แก้สถานที่ ส่วน แผนก ประเภทงาน การประชุม และโดเมนอีเมล · รายการที่เลิกใช้ให้ <b>ซ่อน</b> งานเก่าจะไม่หาย</li><li><b>สถานที่ 5 ระดับ:</b> Area › สาขา › อาคาร › จุดย่อย › ห้อง ข้ามระดับได้ เช่น Area › อาคาร · กด <b>＋</b> ท้ายรายการเพื่อเพิ่มข้างใต้ · กดแก้ไขเพื่อย้ายไปใต้ที่อื่น งานเดิมตามไปเอง</li>
     <li>เพิ่มหลายที่พร้อมกัน ใช้ - บอกความลึก เช่น บรรทัด "เหนือ" ตามด้วย "- สาขา 1" และ "-- อาคาร A"</li>
+    <li>กด ▾ หน้าชื่อเพื่อย่อรายการย่อย ▸ เพื่อเปิด หรือกด <b>ย่อทั้งหมด</b> / <b>เปิดทั้งหมด</b></li>
     <li>สถานที่เรียงตามตัวอักษรให้เอง · <b>ซ่อน</b> ตัวแม่ = ซ่อนรายการย่อยทั้งหมด · <b>ลบ</b> ได้ถ้าไม่มีงานใช้และไม่มีรายการย่อย</li>
     <li><b>จำกัดคนเห็น:</b> เลือกคนที่เห็นงานของสถานที่หรือแผนกนั้น คนอื่นไม่เห็นเลย ยกเว้นผู้ดูแล · ตั้งที่สถานที่ไหน รายการย่อยข้างใต้ใช้รายชื่อเดียวกันหมด แก้ได้ที่ตัวแม่</li><li>Export เป็นไฟล์ CSV เปิดด้วย Excel ได้ (ไม่มีรูป) ควรทำเดือนละครั้งเพื่อสำรองข้อมูล</li></ul>`],
 ];
@@ -183,7 +189,7 @@ async function logout() {
 // me = users/{uid} · cfg = meta/config · ppl = meta/people.m · qs = งานจากแต่ละ query · done = งานที่เสร็จแยกตามเดือน
 function savedLocs() { try { const v = JSON.parse(localStorage.getItem("ga360.loc")); return Array.isArray(v) ? v : []; } catch { return []; } }
 const S = { me: undefined, cfg: null, ppl: {}, qs: [], done: {}, pend: [], err: "",
-  f: { st: "open", loc: savedLocs(), type: [], dept: [], to: [], panel: "", open: new Set(), txt: "", urg: false }, mine: "to", meet: "" };
+  f: { st: "open", loc: savedLocs(), type: [], dept: [], to: [], box: false, panel: "", open: new Set(), txt: "", urg: false }, mine: "to", meet: "" };
 let starting = false, tried = false, unMe = null, unData = [], dataKey = "";
 const D = (...p) => doc(db, ...p);
 const uid = () => user.uid;
@@ -254,10 +260,19 @@ async function loadDone(mon, fresh) {
 }
 
 // ---------- ตัวช่วย ----------
-const TZ = "th-TH-u-ca-gregory";
 const today = () => { const d = new Date(); return `${monKey(d)}-${String(d.getDate()).padStart(2, "0")}`; };
-const fDate = (s) => s ? new Date(s + "T00:00").toLocaleDateString(TZ, { day: "numeric", month: "short", year: "numeric" }) : "ไม่กำหนด";
-const fTime = (ms) => new Date(ms).toLocaleString(TZ, { day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" });
+// รูปแบบวันที่ (จำแยกเครื่อง): "en" = อังกฤษ ค.ศ. (ค่าเริ่มต้น) · "th" = ไทย พ.ศ. · ทุกวันที่ที่แสดงต้องผ่านฟังก์ชันชุดนี้
+let dateLang = "en";
+try { if (localStorage.getItem("ga360.date") === "th") dateLang = "th"; } catch {}
+const dfmt = (d, o) => d.toLocaleString(dateLang === "th" ? "th-TH-u-ca-buddhist" : "en-GB", o);
+const DMY = { day: "numeric", month: "short", year: "numeric" };
+const fDay = (d) => dfmt(d, DMY);
+const fDate = (s) => s ? fDay(new Date(s + "T00:00")) : "ไม่กำหนด";
+const fTime = (ms) => dfmt(new Date(ms), { ...DMY, hour: "2-digit", minute: "2-digit" });
+// ประวัติเก็บวันกำหนดเสร็จเป็น ปปปป-ดด-วว แล้วแปลงตอนแสดง · ประวัติเก่าเก็บเป็นข้อความ "5 ม.ค. 2026"
+const TH_MON = ["ม.ค.", "ก.พ.", "มี.ค.", "เม.ย.", "พ.ค.", "มิ.ย.", "ก.ค.", "ส.ค.", "ก.ย.", "ต.ค.", "พ.ย.", "ธ.ค."];
+const DUE_RE = new RegExp(`(\\d{4}-\\d\\d-\\d\\d)|(\\d{1,2}) (${TH_MON.join("|").replace(/\./g, "\\.")}) (?:ค\\.ศ\\. )?(\\d{4})`, "g");
+const logText = (x) => x.replace(/^กำหนดเสร็จ: .*$/m, (line) => line.replace(DUE_RE, (_, iso, d, m, y) => iso ? fDate(iso) : fDay(new Date(+y, TH_MON.indexOf(m), +d))));
 const late = (t) => t.open && t.due && t.due < today();
 const byId = (list, id) => (S.cfg?.[list] || []).find((x) => x.id === id);
 const nm = (list, id) => byId(list, id)?.name || "";
@@ -423,7 +438,7 @@ function rowHtml(t, showLoc) {
 const rank = (a, b) => (late(b) - late(a)) || (b.urg - a.urg) || (a.due || "9999").localeCompare(b.due || "9999") || a.at - b.at;
 const rows = (ts, loc, empty = "ไม่มีงาน") => ts.length ? ts.map((t) => rowHtml(t, typeof loc === "function" ? loc(t) : loc)).join("") : `<p class="muted center">${empty}</p>`;
 const chip = (on, data, label) => `<button class="chip${on ? " on" : ""}" ${data} aria-pressed="${!!on}">${label}</button>`;
-const monOpts = (sel) => opts([...Array(12)].map((_, i) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - i); return [monKey(d), d.toLocaleDateString(TZ, { month: "long", year: "numeric" })]; }), sel);
+const monOpts = (sel) => opts([...Array(12)].map((_, i) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - i); return [monKey(d), dfmt(d, { month: "long", year: "numeric" })]; }), sel);
 
 const TESTS = { open: () => true, late, stuck: (t) => t.st === "stuck", wait: (t) => !t.to };
 function matchF(t) {
@@ -446,7 +461,6 @@ function bindTree() {
     c.onchange = () => { setLocs(pickLoc(f.loc, id, c.checked)); };
   });
   view.querySelectorAll("[data-tg]").forEach((b) => b.onclick = () => { const id = b.dataset.tg; f.open.has(id) ? f.open.delete(id) : f.open.add(id); renderList(); });
-  if ($("#fc")) $("#fc").onclick = () => setLocs([]);
 }
 function pickLoc(sel, id, on) {
   const set = new Set(sel), line = chain(id), sibs = (l) => live("locs").filter((x) => x.pa === l.pa);
@@ -475,17 +489,36 @@ function filterRows(k) {
 }
 const FILTERS = [["loc", "สถานที่"], ["type", "ประเภทงาน"], ["dept", "ส่วน/แผนก"], ["to", "ผู้รับผิดชอบ"]];
 function filterPanel(k) {
-  const clear = `<button class="btn" id="fc">ล้าง</button>`;
-  if (k === "loc") return `<div class="panel tree">${treeHtml("")}${live("locs").length ? clear : `<p class="muted">ยังไม่มีสถานที่</p>`}</div>`;
+  if (k === "loc") return live("locs").length ? `<div class="tree">${treeHtml("")}</div>` : `<p class="muted">ยังไม่มีสถานที่</p>`;
   const list = filterRows(k);
-  return `<div class="panel">${list.map(([v, t, dep, by]) => `<label class="ck${dep ? " ind" : ""}"><input type="checkbox" data-f="${v}"${by || S.f[k].includes(v) ? " checked" : ""}${by ? " disabled" : ""}> ${esc(t)}</label>`).join("") || `<p class="muted">ยังไม่มีรายการ</p>`}${clear}</div>`;
+  return list.map(([v, t, dep, by]) => `<label class="ck${dep ? " ind" : ""}"><input type="checkbox" data-f="${v}"${by || S.f[k].includes(v) ? " checked" : ""}${by ? " disabled" : ""}> ${esc(t)}</label>`).join("") || `<p class="muted">ยังไม่มีรายการ</p>`;
 }
-function renderList() {
-  const f = S.f, base = openTasks().filter(matchF), n = (k) => base.filter(TESTS[k]).length, k = f.panel;
-  view.innerHTML = `<div class="tools"><input type="search" id="q" placeholder="ค้นหางาน สถานที่ ชื่อคน" aria-label="ค้นหา" value="${esc(f.txt)}">
+// ปุ่มเลือกพื้นที่แบบเร็ว: ติดสีเมื่อกำลังกรองอะไรก็ตามที่อยู่ใต้ Area นั้น
+function areaRow() {
+  const areas = live("locs").filter((l) => !byId("locs", l.pa)), f = S.f;
+  if (!areas.length) return "";
+  return `<div class="chips areas">${chip(!f.loc.length, 'data-a=""', "ทุกพื้นที่")}${areas.map((a) => chip(f.loc.some((id) => chain(id)[0]?.id === a.id), `data-a="${a.id}"`, esc(a.name))).join("")}</div>`;
+}
+function filterBox() {
+  const f = S.f, k = f.panel, used = FILTERS.filter(([key]) => f[key].length);
+  const main = chip(used.length, `id="fm" aria-expanded="${f.box}"`, `ตัวกรอง${used.length ? ": " + used.map(([, t]) => t).join(", ") : ""} ${f.box ? "▴" : "▾"}`);
+  if (!f.box) return `<div class="fmain">${main}</div>`;
+  return `<div class="fmain">${main}</div><div class="panel">
     <div class="seg four filters">${FILTERS.map(([key, t]) => chip(f[key].length, `data-p="${key}"${key === "loc" ? ' id="lb"' : ""} aria-expanded="${k === key}"`, `${t}${f[key].length ? " " + f[key].length : ""} ${k === key ? "▴" : "▾"}`)).join("")}</div>
     ${k ? filterPanel(k) : ""}
+    <div class="seg fbtns"><button class="btn" id="fc">ล้าง</button><button class="btn" id="fx">ปิด</button></div></div>`;
+}
+function renderList() {
+  const f = S.f, base = openTasks().filter(matchF), n = (k) => base.filter(TESTS[k]).length, k = f.box ? f.panel : "";
+  const x = view.querySelector(".areas")?.scrollLeft || 0;
+  view.innerHTML = `<div class="tools">${areaRow()}<input type="search" id="q" placeholder="ค้นหางาน สถานที่ ชื่อคน" aria-label="ค้นหา" value="${esc(f.txt)}">
+    ${filterBox()}
     <div class="chips">${[["open", "ค้าง"], ["late", "เลยกำหนด"], ["stuck", "ติดปัญหา"], ["wait", "รอมอบหมาย"]].map(([k, t]) => chip(f.st === k, `data-st="${k}"`, `${t} ${n(k)}`)).join("")}${chip(f.st === "done", 'data-st="done"', "เสร็จ")}${chip(f.urg, 'id="fu"', "เฉพาะงานด่วน")}</div></div><div id="list"></div>`;
+  if (x) view.querySelector(".areas").scrollLeft = x;
+  view.querySelectorAll("[data-a]").forEach((b) => b.onclick = () => { const id = b.dataset.a; setLocs(!id || (f.loc.length === 1 && f.loc[0] === id) ? [] : [id]); });
+  $("#fm").onclick = () => { f.box = !f.box; renderList(); };
+  if ($("#fx")) $("#fx").onclick = () => { f.box = false; f.panel = ""; renderList(); };
+  if ($("#fc")) $("#fc").onclick = () => { (k ? [k] : FILTERS.map(([key]) => key)).forEach((key) => { if (key !== "loc") f[key] = []; }); !k || k === "loc" ? setLocs([]) : renderList(); };
   $("#q").oninput = (e) => { f.txt = e.target.value; drawList(); };
   view.querySelectorAll("[data-p]").forEach((b) => b.onclick = () => { f.panel = k === b.dataset.p ? "" : b.dataset.p; renderList(); });
   if (k === "loc") bindTree();
@@ -496,7 +529,6 @@ function renderList() {
     if (k === "dept" && c.checked) S.cfg.depts.filter((d) => d.sec === v).forEach((d) => set.delete(d.id));
     f[k] = [...set]; renderList();
   });
-  if (k && k !== "loc" && $("#fc")) $("#fc").onclick = () => { f[k] = []; renderList(); };
   view.querySelectorAll("[data-st]").forEach((b) => b.onclick = () => { f.st = b.dataset.st; renderList(); });
   $("#fu").onclick = () => { f.urg = !f.urg; renderList(); };
   drawList();
@@ -573,7 +605,7 @@ function drawTask() {
     ${ph("b", "รูปก่อน")}${ph("a", "รูปหลัง")}
     <div class="acts">${t.lim ? "" : `<button class="btn" id="ln">แชร์ไป LINE</button><button class="btn" id="cp">คัดลอกข้อความ</button>`}${canFull(t) ? `<a class="btn" href="#/edit/${t.id}">แก้ไขงาน</a>` : ""}${isAdmin() ? `<button class="btn bad" id="rm">ลบงาน</button>` : ""}</div></article>
     <section class="card"><h3 class="top">ความเห็นและประวัติ</h3>${canComment(t) ? `<form id="cf"><label for="cx">เพิ่มความเห็น</label><textarea id="cx" maxlength="2000" required></textarea><button class="btn pri">ส่งความเห็น</button></form>` : ""}
-    <ul class="tl">${cur.cs.map((c) => `<li class="${c.k}"><span class="sub">${esc(who(c.by))} · ${fTime(c.at)}</span><br><span class="pre">${esc(c.x)}</span></li>`).join("")}</ul></section>`;
+    <ul class="tl">${cur.cs.map((c) => `<li class="${c.k}"><span class="sub">${esc(who(c.by))} · ${fTime(c.at)}</span><br><span class="pre">${esc(c.k === "s" ? logText(c.x) : c.x)}</span></li>`).join("")}</ul></section>`;
   if ($("#cx")) { $("#cx").value = old; if (foc) $("#cx").focus(); }
   view.querySelectorAll("[data-ph]").forEach(async (b) => {
     try { const u = await photoUrl(t.id, b.dataset.ph); b.innerHTML = `<img src="${u}" alt="">`; b.onclick = () => zoom(u); } catch { b.textContent = "โหลดไม่ได้"; }
@@ -642,7 +674,7 @@ async function renderForm(id) {
     <label for="type">ประเภทงาน</label><select id="type" name="type">${opts(S.cfg.types.filter((x) => !x.hide || x.id === t.type).map((x) => [x.id, x.name]), t.type, "ไม่ระบุ")}</select>
     <label for="loc">สถานที่</label><div id="locbox"></div>
     <label for="to">ผู้รับผิดชอบ</label><select id="to" name="to">${opts(tos, t.to, staff ? "ส่งให้หัวหน้าพิจารณา" : "ยังไม่มอบหมาย")}</select>
-    <div class="two"><div><label for="due">กำหนดเสร็จ</label><input id="due" name="due" type="date" value="${esc(t.due)}"></div>
+    <div class="two"><div><label for="due">กำหนดเสร็จ</label><div class="dt"><span class="ddb" id="duev" aria-hidden="true"></span><input id="due" name="due" type="date" value="${esc(t.due)}"></div></div>
     ${staff ? "" : `<div><label for="by">ผู้สั่งงาน</label><select id="by" name="by">${opts(bys, t.by)}</select></div>`}</div>
     <label class="ck"><input type="checkbox" name="urg"${t.urg ? " checked" : ""}> งานด่วน</label>
     ${live("meets").length ? `<fieldset><legend>ใช้ในการประชุม (ไม่เลือกก็ได้)</legend>${live("meets").map((m) => `<label class="ck"><input type="checkbox" name="meets" value="${m.id}"${t.meets.includes(m.id) ? " checked" : ""}> ${esc(m.name)}</label>`).join("")}</fieldset>` : ""}
@@ -656,6 +688,9 @@ async function renderForm(id) {
     if ($("#na")) $("#na").onclick = () => pickPhoto((fs) => run($("#na"), async () => { for (const f of fs.slice(0, MAX_PH - pend.length)) pend.push({ id: newId(), ...(await shrink(f)) }); drawP(); }));
   };
   drawP();
+  // ช่องวันที่ของเครื่องแสดงตามภาษามือถือ จึงวางข้อความตามรูปแบบที่ตั้งไว้ทับ
+  const due = $("#due"), drawDue = () => { $("#duev").textContent = fDate(due.value); $("#duev").classList.toggle("none", !due.value); };
+  due.oninput = due.onchange = drawDue; due.onclick = () => { try { due.showPicker(); } catch {} }; drawDue();
   let loc = t.loc;
   const drawLoc = () => {
     const line = chain(loc).map((l) => l.id), box = $("#locbox");
@@ -682,7 +717,7 @@ async function renderForm(id) {
     if (id) {
       const ch = [];
       if (n.t !== t.t) ch.push(`ชื่องาน: ${n.t}`); if (n.type !== (t.type || "")) ch.push(`ประเภทงาน: ${nm("types", n.type) || "ไม่ระบุ"}`); if (n.loc !== t.loc) ch.push(`สถานที่: ${path(n.loc)}`);
-      if (n.to !== t.to) ch.push(`ผู้รับผิดชอบ: ${n.to ? who(n.to) : "รอมอบหมาย"}`); if (n.due !== t.due) ch.push(`กำหนดเสร็จ: ${fDate(t.due)} → ${fDate(n.due)}`);
+      if (n.to !== t.to) ch.push(`ผู้รับผิดชอบ: ${n.to ? who(n.to) : "รอมอบหมาย"}`); if (n.due !== t.due) ch.push(`กำหนดเสร็จ: ${t.due || "ไม่กำหนด"} → ${n.due || "ไม่กำหนด"}`);
       if (n.by !== t.by) ch.push(`ผู้สั่งงาน: ${who(n.by)}`); if (n.urg !== t.urg) ch.push(n.urg ? "ตั้งเป็นงานด่วน" : "ยกเลิกงานด่วน"); if (n.d !== t.d) ch.push("แก้รายละเอียด");
       b.update(D("tasks", id), n); logTo(b, id, "แก้ไขงาน" + (ch.length ? "\n" + ch.join("\n") : ""));
     } else {
@@ -696,14 +731,17 @@ async function renderForm(id) {
 
 // ---------- ตั้งค่า ----------
 const LISTS = { locs: "สถานที่", secs: "ส่วน", depts: "แผนก", types: "ประเภทงาน", meets: "การประชุม" };
-let setOpen = "", users = null;
+let setOpen = "", users = null, shutLocs = new Set();
 function renderSettings() {
   const sec = (k, h, body) => `<details class="card" data-k="${k}"${setOpen === k ? " open" : ""}><summary>${h}</summary>${body}</details>`;
   const item = (l, x) => `<div class="it${x.hide ? " off" : ""}"><span class="rt">${l === "depts" ? `<span class="sub">${esc(nm("secs", x.sec))}</span>` : ""}<b>${esc(x.name)}</b>${S.cfg.lim[x.id] ? `<span class="sub">🔒 เห็นได้ ${S.cfg.lim[x.id].length} คน</span>` : ""}${x.hide ? `<span class="sub">ซ่อนอยู่</span>` : ""}</span><button class="btn sm" data-ed="${l}|${x.id}">แก้ไข</button></div>`;
   const locItem = (x) => { const dep = chain(x.id).length - 1, off = chain(x.id).some((y) => y.hide);
-    return `<div class="it${off ? " off" : ""}" style="padding-left:${dep * 14}px"><span class="rt"><b>${esc(x.name)}</b><span class="sub">${LV[x.lv - 1]}${S.cfg.lim[x.id] ? ` · 🔒 ${S.cfg.lim[x.id].length} คน` : ""}${off ? " · ซ่อนอยู่" : ""}</span></span>${x.lv < LV.length ? `<button class="btn sm" data-add-under="${x.id}" aria-label="เพิ่มใต้ ${esc(x.name)}">＋</button>` : `<span></span>`}<button class="btn sm" data-ed="locs|${x.id}">แก้ไข</button><button class="btn sm bad" data-rm="${x.id}">ลบ</button></div>`; };
-  const listSec = (l) => sec(l, LISTS[l], (l === "depts" ? S.cfg.secs.flatMap((s) => S.cfg.depts.filter((d) => d.sec === s.id)) : S.cfg[l]).map((x) => l === "locs" ? locItem(x) : item(l, x)).join("") + `<button class="btn" data-ed="${l}|">เพิ่ม${LISTS[l]}</button>`);
-  view.innerHTML = `<h2>ตั้งค่า</h2><section class="card"><b>${esc(S.me.name)}</b><br><span class="muted">${esc(S.me.email)}<br>${ROLES[S.me.role]}${deptName(S.me.dept) ? " · " + esc(deptName(S.me.dept)) : ""}</span><button class="btn" id="chk">ตรวจเวอร์ชัน</button><button class="btn" id="out">ออกจากระบบ</button></section>
+    const sub = kids(x.id).length, shut = shutLocs.has(x.id);
+    if (chain(x.id).slice(0, -1).some((y) => shutLocs.has(y.id))) return "";
+    return `<div class="it${off ? " off" : ""}" style="padding-left:${dep * 12}px">${sub ? `<button class="tg" data-fold="${x.id}" aria-expanded="${!shut}" aria-label="เปิดหรือย่อ ${esc(x.name)}">${shut ? "▸" : "▾"}</button>` : `<span class="tg"></span>`}<span class="rt"><b>${esc(x.name)}</b><span class="sub">${LV[x.lv - 1]}${S.cfg.lim[x.id] ? ` · 🔒 ${S.cfg.lim[x.id].length} คน` : ""}${off ? " · ซ่อนอยู่" : ""}${shut ? ` · ย่อไว้ ${desc(x.id).length}` : ""}</span></span>${x.lv < LV.length ? `<button class="btn sm" data-add-under="${x.id}" aria-label="เพิ่มใต้ ${esc(x.name)}">＋</button>` : `<span></span>`}<button class="btn sm" data-ed="locs|${x.id}">แก้ไข</button><button class="btn sm bad" data-rm="${x.id}">ลบ</button></div>`; };
+  const folds = () => S.cfg.locs.some((x) => kids(x.id).length) ? `<div class="seg"><button class="chip" data-all="0">ย่อทั้งหมด</button><button class="chip" data-all="1">เปิดทั้งหมด</button></div>` : "";
+  const listSec = (l) => sec(l, LISTS[l], (l === "locs" ? folds() : "") + (l === "depts" ? S.cfg.secs.flatMap((s) => S.cfg.depts.filter((d) => d.sec === s.id)) : S.cfg[l]).map((x) => l === "locs" ? locItem(x) : item(l, x)).join("") + `<button class="btn" data-ed="${l}|">เพิ่ม${LISTS[l]}</button>`);
+  view.innerHTML = `<h2>ตั้งค่า</h2><section class="card"><b>${esc(S.me.name)}</b><br><span class="muted">${esc(S.me.email)}<br>${ROLES[S.me.role]}${deptName(S.me.dept) ? " · " + esc(deptName(S.me.dept)) : ""}</span><label>รูปแบบวันที่</label><div class="seg">${chip(dateLang === "th", 'data-df="th"', "ภาษาไทย พ.ศ.")}${chip(dateLang === "en", 'data-df="en"', "ภาษาอังกฤษ ค.ศ.")}</div><span class="sub">วันนี้: ${fDay(new Date())}</span><button class="btn" id="chk">ตรวจเวอร์ชัน</button><button class="btn" id="out">ออกจากระบบ</button></section>
     ${isAdmin() ? `${S.pend.length ? `<section class="card"><h3 class="top">รออนุมัติ ${S.pend.length} คน</h3>${S.pend.map((p) => userRow(p)).join("")}</section>` : ""}
       ${sec("users", "ผู้ใช้", `<div id="us"><p class="muted">กำลังโหลด…</p></div>`)}${listSec("locs")}${listSec("secs")}${listSec("depts")}${listSec("types")}${listSec("meets")}
       ${sec("bulk", "เพิ่มหลายรายการพร้อมกัน", `<form id="bk"><label for="bl">เพิ่มเข้า</label><select id="bl"><option value="locs">สถานที่</option><option value="depts">ส่วนและแผนก</option><option value="types">ประเภทงาน</option><option value="meets">การประชุม</option></select>
@@ -711,14 +749,21 @@ function renderSettings() {
       ${sec("mail", "อีเมลที่สมัครได้", `<form id="dm"><label for="dx">โดเมนอีเมลบริษัท (บรรทัดละ 1 โดเมน ไม่ต้องใส่ @)</label><textarea id="dx" rows="3">${esc(S.cfg.domains.join("\n"))}</textarea><button class="btn pri">บันทึกโดเมน</button></form>
         <form id="iv"><label for="ie">เพิ่มอีเมลส่วนตัวของคนที่ไม่มีอีเมลบริษัท</label><input id="ie" type="email" required><button class="btn">เพิ่มอีเมล</button></form><div id="il"></div>`)}
       ${sec("exp", "Export ข้อมูล", `<p>งานทั้งหมดเป็นไฟล์ CSV เปิดด้วย Excel ได้ ไม่รวมรูป</p><button class="btn pri" id="ex">Export งานทั้งหมด</button>`)}` : ""}
-    <a class="card menulink" href="#/help">คู่มือและประวัติการแก้ไข</a>`;
+    <a class="card menulink" href="#/help">คู่มือการใช้งาน</a>`;
   $("#out").onclick = logout;
   $("#chk").onclick = (e) => checkNow(e.target);
+  view.querySelectorAll("[data-df]").forEach((b) => b.onclick = () => {
+    dateLang = b.dataset.df; try { localStorage.setItem("ga360.date", dateLang); } catch {}
+    showDate(); renderSettings();
+  });
   if (!isAdmin()) return;
   view.querySelectorAll("details").forEach((d) => d.ontoggle = () => { if (d.open) { setOpen = d.dataset.k; if (setOpen === "users") loadUsers(); if (setOpen === "mail") loadInvites(); } else if (setOpen === d.dataset.k) setOpen = ""; });
   bindUsers(view);
   view.querySelectorAll("[data-ed]").forEach((b) => b.onclick = () => editItem(...b.dataset.ed.split("|")));
-  view.querySelectorAll("[data-add-under]").forEach((b) => b.onclick = () => editItem("locs", "", b.dataset.addUnder));
+  const redraw = () => { const y = scrollY; renderSettings(); scrollTo(0, y); };
+  view.querySelectorAll("[data-fold]").forEach((b) => b.onclick = () => { const id = b.dataset.fold; shutLocs.has(id) ? shutLocs.delete(id) : shutLocs.add(id); redraw(); });
+  view.querySelectorAll("[data-all]").forEach((b) => b.onclick = () => { shutLocs = new Set(b.dataset.all === "1" ? [] : S.cfg.locs.filter((x) => kids(x.id).length).map((x) => x.id)); redraw(); });
+  view.querySelectorAll("[data-add-under]").forEach((b) => b.onclick = () => { shutLocs.delete(b.dataset.addUnder); editItem("locs", "", b.dataset.addUnder); });
   view.querySelectorAll("[data-rm]").forEach((b) => b.onclick = () => run(b, () => delLoc(b.dataset.rm)));
   $("#bk").onsubmit = (e) => { e.preventDefault(); run(e.submitter, () => bulkAdd($("#bl").value, $("#bx").value)); };
   $("#dm").onsubmit = (e) => { e.preventDefault(); run(e.submitter, async () => {
@@ -883,9 +928,9 @@ async function bulkAdd(l, txt) {
 async function exportCsv() {
   const ds = (await getDocs(collection(db, "tasks"))).docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => a.at - b.at);
   const cell = (v) => { let s = String(v ?? ""); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; };
-  const day = (ms) => ms ? new Date(ms).toLocaleString("sv-SE").slice(0, 16) : "";
+  const day = (ms) => ms ? fTime(ms) : "";
   const R = [["ชื่องาน", "รายละเอียด", "ประเภทงาน", "สถานที่", "ส่วน", "แผนก", "ผู้รับผิดชอบ", "ผู้สั่งงาน", "สร้างโดย", "สร้างเมื่อ", "กำหนดเสร็จ", "สถานะ", "ติดอะไรอยู่", "ด่วน", "ประชุม", "เสร็จเมื่อ", "จำนวนรูป", "จำนวนความเห็น", "ความเห็นล่าสุด", "ลิงก์"],
-    ...ds.map((t) => [t.t, t.d, nm("types", t.type), path(t.loc), nm("secs", secOf(t.dept)), nm("depts", t.dept), t.to && who(t.to), who(t.by), who(t.cr), day(t.at), t.due, ST[t.st], t.why, t.urg ? "ด่วน" : "", t.meets.map((m) => nm("meets", m)).join(", "), day(t.doneAt), t.ph.length, t.cm, t.lc?.x, `${location.origin}${location.pathname}#/t/${t.id}`])];
+    ...ds.map((t) => [t.t, t.d, nm("types", t.type), path(t.loc), nm("secs", secOf(t.dept)), nm("depts", t.dept), t.to && who(t.to), who(t.by), who(t.cr), day(t.at), t.due ? fDate(t.due) : "", ST[t.st], t.why, t.urg ? "ด่วน" : "", t.meets.map((m) => nm("meets", m)).join(", "), day(t.doneAt), t.ph.length, t.cm, t.lc?.x, `${location.origin}${location.pathname}#/t/${t.id}`])];
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + R.map((r) => r.map(cell).join(",")).join("\r\n")], { type: "text/csv" }));
   a.download = `GA360_${today()}.csv`; a.click(); toast(`Export ${ds.length} งาน`);
 }
@@ -902,7 +947,6 @@ function renderWait() {
 
 function renderHelp() {
   view.innerHTML = `<section class="card"><h2>คู่มือ</h2>${HELP.map(([t, h]) => `<h3>${t}</h3>${h}`).join("")}
-    <h3>ประวัติการแก้ไข</h3><ul>${CHANGELOG.map(([v, t]) => `<li><b>v${v}</b> ${t}</li>`).join("")}</ul>
     <a href="#/">กลับ</a></section>`;
 }
 
@@ -975,7 +1019,7 @@ async function checkNow(b) {
 }
 
 $("#ver").textContent = "v" + APP_VERSION;
-const showDate = () => { $("#date").textContent = new Date().toLocaleDateString("en-GB", { day: "numeric", month: "short", year: "numeric" }); };
+const showDate = () => { $("#date").textContent = fDay(new Date()); };
 showDate();
 addEventListener("hashchange", showDate);
 addEventListener("hashchange", route);
