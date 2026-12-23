@@ -9,9 +9,10 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 
-const APP_VERSION = "1.6";
+const APP_VERSION = "1.7";
 const CHANGELOG = [
-  ["1.6", "สถานที่เป็นลำดับชั้น 5 ระดับ (Area สาขา อาคาร จุดย่อย ห้อง) เลือกกรองได้หลายที่ จำกัดคนเห็นสืบทอดลงรายการย่อย และ Staff เห็นงานข้ามแผนกได้"],
+  ["1.7", "Staff เห็นงานข้ามแผนกได้ (งาน 🔒 ยังเห็นเฉพาะคนที่เลือกไว้)"],
+  ["1.6", "สถานที่เป็นลำดับชั้น 5 ระดับ (Area สาขา อาคาร จุดย่อย ห้อง) เลือกกรองได้หลายที่ จำกัดคนเห็นสืบทอดลงรายการย่อย"],
   ["1.5", "ลบสถานที่ที่ไม่มีงานใช้ได้ และเรียงสถานที่ตามตัวอักษร"],
   ["1.4", "ใช้ไอคอนเมนูแบบเดิม (v1.1)"],
   ["1.3", "ไอคอนเมนูด้านล่างเป็นสีน้ำเงินชุดเดียวกับธีม"],

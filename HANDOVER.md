@@ -1,13 +1,13 @@
-# GA360 — เอกสารส่งต่อ (ณ v1.6)
+# GA360 — เอกสารส่งต่อ (ณ v1.7)
 
 เว็บแอป (PWA) ติดตามงานของฝ่าย General Affairs · https://bg-ga360.github.io · Firebase project `bg-ga360` (Spark, Firestore ที่ asia-southeast3)
 
 ## ไฟล์
 - `app.js` แอปทั้งหมด · `styles.css` · `index.html` · `sw.js` · `version.json`
-- `firestore.rules` กฎสิทธิ์ (v1.6 เปลี่ยนแล้ว ต้อง Publish ใหม่)
+- `firestore.rules` กฎสิทธิ์ (เจ้าของ Publish ฉบับ v1.7 แล้ว)
 - `tests/` ทดสอบด้วย Playwright กับ Firebase จำลองที่บังคับใช้ `firestore.rules` จริง (`rules.js` คือตัวตีความ rules, `fs.js` คือ Firestore จำลอง) · ต้องมี python playwright + chromium + pillow
 
-- สิทธิ์ดู (v1.6): งานที่ไม่จำกัด (`lim:false`) สมาชิกทุกบทบาทเห็นหมด รวม Staff ข้ามแผนก (เจ้าของเลือก "ตอนนี้") · สิทธิ์แก้เหมือนเดิม · **ต้อง Publish rules ก่อน push แอปขึ้น main**
+- สิทธิ์ดู (v1.7): งานที่ไม่จำกัด (`lim:false`) สมาชิกทุกบทบาทเห็นหมด รวม Staff ข้ามแผนก (เจ้าของเลือก "ตอนนี้") · สิทธิ์แก้เหมือนเดิม · แก้ rules เมื่อไรต้อง Publish ก่อน push แอป
 
 ## ข้อมูล (Firestore) เวลาเป็น ms
 - `users/{uid}` = `{name,email,role,dept,at}` · role: admin / head / exec / staff / pending / off · dept เป็น id ของแผนกหรือของส่วน
@@ -34,7 +34,6 @@
 - จำกัดคนเห็น: เขียน `lim` ชุดเดียวกันลงลูกหลานทุกตัวใน setDoc เดียว แล้ว `syncTasks` · ย้ายออกจากแม่ที่จำกัด ยังจำกัดจนกว่าผู้ดูแลปลด · ปลดที่แม่ = ปลดลูกทั้งหมด (rules ไม่ต้องแก้)
 
 ## งานค้างอื่น
-- **Staff เห็นงานข้ามแผนก:** เจ้าของตกลงแล้ว โค้ดอยู่ branch `claude/project-thread-vhjk59` (แก้ rules + `taskQueries`) รอเจ้าของ Publish rules ก่อน แล้วจึงรวมเข้า `main`
 - ลองกับผู้ใช้จริงทุกบทบาท (ทดสอบกับฐานข้อมูลจริงแล้วเฉพาะผู้ดูแล) · อีเมลยืนยันเข้า Junk
 - รอบ 2: Web Push ผ่าน FCM + Apps Script และเตือนงานใกล้/เลยกำหนดทุกเช้า · ย้ายรูปของงานที่ปิดเกิน 6 เดือนไป Google Drive ผ่าน Apps Script (ไม่แชร์สาธารณะ)
 - รอบ 3: เมนูแจ้งซ่อม
