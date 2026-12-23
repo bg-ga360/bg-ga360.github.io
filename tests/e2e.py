@@ -176,5 +176,8 @@ try:
     for h in ("#/","#/mine","#/meet","#/new","#/settings"):
         g.set_viewport_size({"width":360,"height":740}); go(h); w=g.evaluate("document.documentElement.scrollWidth"); 
         if w>360: ck("ล้นจอ "+h+str(w),False)
+    go("#/settings"); ck("ชื่อผู้ใช้ด้านบน",g.is_visible("#me") and g.inner_text("#me")!="" and g.inner_text("#me") in g.inner_text("#view"))
+    g.click("#chk"); g.wait_for_timeout(300); ck("ตรวจเวอร์ชันล่าสุด","ล่าสุดแล้ว" in g.inner_text("#toast"))
+    g.route("**/version.json*", lambda r: r.fulfill(body='{"v":"9.9"}')); g.click("#chk"); g.wait_for_timeout(300); ck("พบเวอร์ชันใหม่","9.9" in g.inner_text("#chk")); g.screenshot(path="s14.png")
     print("errs",errs); b.close()
 finally: srv.kill()

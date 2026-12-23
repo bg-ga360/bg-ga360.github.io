@@ -9,8 +9,9 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 
-const APP_VERSION = "1.9";
+const APP_VERSION = "1.10";
 const CHANGELOG = [
+  ["1.10", "แสดงชื่อผู้ใช้ที่แถบด้านบน และเพิ่มปุ่มตรวจเวอร์ชันในหน้าตั้งค่า"],
   ["1.9", "เพิ่มประเภทงาน (ผู้ดูแลเพิ่มและแก้เองได้) และแยกตัวกรองเป็น สถานที่ ประเภทงาน ส่วน/แผนก และผู้รับผิดชอบ ติ๊กได้หลายรายการ"],
   ["1.8", "ช่องเลือกเปิดรายการใต้ช่อง แตะครั้งเดียวค่าลงช่องทันที ไม่มีหน้าต่างเครื่องหมายถูกเด้ง"],
   ["1.7", "Staff เห็นงานข้ามแผนกได้ (งาน 🔒 ยังเห็นเฉพาะคนที่เลือกไว้)"],
@@ -28,6 +29,7 @@ const HELP = [
     <li>เปิดอีเมล หาอีเมลจาก GA360 <b>ถ้าไม่เจอให้ดูใน Junk Email</b> แล้วกดลิงก์ยืนยัน</li>
     <li>กลับมาที่แอป กด <b>ยืนยันแล้ว ตรวจอีกครั้ง</b> แล้วรอผู้ดูแลอนุมัติ</li></ol>
     <p>ถ้าลิงก์บอกว่าหมดอายุหรือใช้แล้ว ให้ลองกดตรวจอีกครั้งก่อน ถ้ายังไม่ผ่านค่อยส่งอีเมลใหม่ · คนไม่มีอีเมลบริษัทให้แจ้งผู้ดูแลใส่อีเมลส่วนตัวในรายชื่อก่อน</p>`],
+  ["ชื่อผู้ใช้และเวอร์ชัน", `<ul><li>ชื่อของคุณอยู่แถบด้านบน แตะเพื่อไปหน้าตั้งค่า</li><li>หน้าตั้งค่า กด <b>ตรวจเวอร์ชัน</b> ถ้ามีเวอร์ชันใหม่ กดปุ่มเดิมอีกครั้งเพื่ออัปเดต</li></ul>`],
   ["เปิดข้อมูลไม่ได้", `<p>กด <b>ลองอีกครั้ง</b> ถ้ายังไม่ได้ให้ออกจากระบบแล้วเข้าใหม่</p>`],
   ["ติดตั้งบนมือถือ", `<ul><li><b>Android:</b> เปิดด้วย Chrome กดจุด 3 จุด → เพิ่มลงในหน้าจอหลัก</li><li><b>iPhone:</b> เปิดด้วย Safari กดปุ่มแชร์ → เพิ่มไปยังหน้าจอโฮม</li></ul><p>ถ้าแอปเปลี่ยนสีแล้ว แต่แถบขอบจอล่างหรือไอคอนยังเป็นสีเดิม ให้ถอนแอปออกแล้วเพิ่มใหม่ ข้อมูลไม่หาย</p>`],
   ["บทบาท", `<ul><li><b>ผู้ดูแล:</b> ทำได้ทุกอย่าง อนุมัติคนเข้า ตั้งค่า และลบงาน</li>
@@ -697,7 +699,7 @@ function renderSettings() {
   const locItem = (x) => { const dep = chain(x.id).length - 1, off = chain(x.id).some((y) => y.hide);
     return `<div class="it${off ? " off" : ""}" style="padding-left:${dep * 14}px"><span class="rt"><b>${esc(x.name)}</b><span class="sub">${LV[x.lv - 1]}${S.cfg.lim[x.id] ? ` · 🔒 ${S.cfg.lim[x.id].length} คน` : ""}${off ? " · ซ่อนอยู่" : ""}</span></span>${x.lv < LV.length ? `<button class="btn sm" data-add-under="${x.id}" aria-label="เพิ่มใต้ ${esc(x.name)}">＋</button>` : `<span></span>`}<button class="btn sm" data-ed="locs|${x.id}">แก้ไข</button><button class="btn sm bad" data-rm="${x.id}">ลบ</button></div>`; };
   const listSec = (l) => sec(l, LISTS[l], (l === "depts" ? S.cfg.secs.flatMap((s) => S.cfg.depts.filter((d) => d.sec === s.id)) : S.cfg[l]).map((x) => l === "locs" ? locItem(x) : item(l, x)).join("") + `<button class="btn" data-ed="${l}|">เพิ่ม${LISTS[l]}</button>`);
-  view.innerHTML = `<h2>ตั้งค่า</h2><section class="card"><b>${esc(S.me.name)}</b><br><span class="muted">${esc(S.me.email)}<br>${ROLES[S.me.role]}${deptName(S.me.dept) ? " · " + esc(deptName(S.me.dept)) : ""}</span><button class="btn" id="out">ออกจากระบบ</button></section>
+  view.innerHTML = `<h2>ตั้งค่า</h2><section class="card"><b>${esc(S.me.name)}</b><br><span class="muted">${esc(S.me.email)}<br>${ROLES[S.me.role]}${deptName(S.me.dept) ? " · " + esc(deptName(S.me.dept)) : ""}</span><button class="btn" id="chk">ตรวจเวอร์ชัน</button><button class="btn" id="out">ออกจากระบบ</button></section>
     ${isAdmin() ? `${S.pend.length ? `<section class="card"><h3 class="top">รออนุมัติ ${S.pend.length} คน</h3>${S.pend.map((p) => userRow(p)).join("")}</section>` : ""}
       ${sec("users", "ผู้ใช้", `<div id="us"><p class="muted">กำลังโหลด…</p></div>`)}${listSec("locs")}${listSec("secs")}${listSec("depts")}${listSec("types")}${listSec("meets")}
       ${sec("bulk", "เพิ่มหลายรายการพร้อมกัน", `<form id="bk"><label for="bl">เพิ่มเข้า</label><select id="bl"><option value="locs">สถานที่</option><option value="depts">ส่วนและแผนก</option><option value="types">ประเภทงาน</option><option value="meets">การประชุม</option></select>
@@ -707,6 +709,7 @@ function renderSettings() {
       ${sec("exp", "Export ข้อมูล", `<p>งานทั้งหมดเป็นไฟล์ CSV เปิดด้วย Excel ได้ ไม่รวมรูป</p><button class="btn pri" id="ex">Export งานทั้งหมด</button>`)}` : ""}
     <a class="btn" href="#/help">คู่มือและประวัติการแก้ไข</a>`;
   $("#out").onclick = logout;
+  $("#chk").onclick = (e) => checkNow(e.target);
   if (!isAdmin()) return;
   view.querySelectorAll("details").forEach((d) => d.ontoggle = () => { if (d.open) { setOpen = d.dataset.k; if (setOpen === "users") loadUsers(); if (setOpen === "mail") loadInvites(); } else if (setOpen === d.dataset.k) setOpen = ""; });
   bindUsers(view);
@@ -907,7 +910,8 @@ const loading = () => {
 };
 function nav(h) {
   const on = !!user?.emailVerified && !!ROLES[S.me?.role];
-  $("#nav").hidden = !on; if (!on) return;
+  $("#nav").hidden = !on; $("#me").hidden = !on; if (!on) return;
+  $("#me").textContent = S.me.name;
   document.body.classList.toggle("noadd", S.me.role === "exec");
   $("#nav").querySelectorAll("a").forEach((a) => { const c = a.getAttribute("href") === h || (a.dataset.home && h.startsWith("#/t/")); a.classList.toggle("on", !!c); c ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"); });
   $("#np0").textContent = isAdmin() && S.pend.length ? S.pend.length : "";
@@ -945,15 +949,25 @@ function soft() {
   }, 60);
 }
 
+const latest = async () => (await (await fetch("version.json?t=" + Date.now(), { cache: "no-store" })).json()).v;
+const update = async () => { await fetch("./", { cache: "reload" }).catch(() => {}); location.reload(); };
 async function checkUpdate() {
   try {
-    const { v } = await (await fetch("version.json?t=" + Date.now(), { cache: "no-store" })).json();
-    if (v === APP_VERSION || $(".updbar")) return;
+    if ((await latest()) === APP_VERSION || $(".updbar")) return;
     const b = document.createElement("button");
     b.className = "updbar"; b.textContent = "มีเวอร์ชันใหม่ แตะเพื่ออัปเดต";
-    b.onclick = async () => { await fetch("./", { cache: "reload" }).catch(() => {}); location.reload(); };
+    b.onclick = update;
     document.body.prepend(b);
   } catch {}
+}
+async function checkNow(b) {
+  b.disabled = true;
+  try {
+    const v = await latest();
+    if (v === APP_VERSION) toast(`ใช้เวอร์ชันล่าสุดแล้ว (v${v})`);
+    else { b.textContent = `อัปเดตเป็น v${v}`; b.onclick = update; }
+  } catch { toast("ตรวจไม่ได้ ลองใหม่เมื่อมีอินเทอร์เน็ต"); }
+  b.disabled = false;
 }
 
 $("#ver").textContent = "v" + APP_VERSION;
