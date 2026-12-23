@@ -9,8 +9,9 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 
-const APP_VERSION = "1.11";
+const APP_VERSION = "1.12";
 const CHANGELOG = [
+  ["1.12", "เปลี่ยนปุ่มคู่มือเป็นรูปหนังสือ และแสดงวันที่วันนี้ที่หัวแอป"],
   ["1.11", "ปรับไฟล์ติดตั้งและไอคอนแอป เพื่อแก้ปัญหา Android บางเครื่องติดตั้งแล้วไอคอนไม่ขึ้น"],
   ["1.10", "แสดงชื่อผู้ใช้ที่แถบด้านบน และเพิ่มปุ่มตรวจเวอร์ชันในหน้าตั้งค่า"],
   ["1.9", "เพิ่มประเภทงาน (ผู้ดูแลเพิ่มและแก้เองได้) และแยกตัวกรองเป็น สถานที่ ประเภทงาน ส่วน/แผนก และผู้รับผิดชอบ ติ๊กได้หลายรายการ"],
@@ -30,7 +31,7 @@ const HELP = [
     <li>เปิดอีเมล หาอีเมลจาก GA360 <b>ถ้าไม่เจอให้ดูใน Junk Email</b> แล้วกดลิงก์ยืนยัน</li>
     <li>กลับมาที่แอป กด <b>ยืนยันแล้ว ตรวจอีกครั้ง</b> แล้วรอผู้ดูแลอนุมัติ</li></ol>
     <p>ถ้าลิงก์บอกว่าหมดอายุหรือใช้แล้ว ให้ลองกดตรวจอีกครั้งก่อน ถ้ายังไม่ผ่านค่อยส่งอีเมลใหม่ · คนไม่มีอีเมลบริษัทให้แจ้งผู้ดูแลใส่อีเมลส่วนตัวในรายชื่อก่อน</p>`],
-  ["ชื่อผู้ใช้และเวอร์ชัน", `<ul><li>ชื่อของคุณอยู่แถบด้านบน แตะเพื่อไปหน้าตั้งค่า</li><li>หน้าตั้งค่า กด <b>ตรวจเวอร์ชัน</b> ถ้ามีเวอร์ชันใหม่ กดปุ่มเดิมอีกครั้งเพื่ออัปเดต</li></ul>`],
+  ["ชื่อผู้ใช้และเวอร์ชัน", `<ul><li>ชื่อของคุณอยู่แถบด้านบน แตะเพื่อไปหน้าตั้งค่า</li><li>วันที่วันนี้อยู่ใต้ชื่อแอป</li><li>แตะรูปหนังสือ 📖 มุมขวาบนเพื่อเปิดคู่มือ</li><li>หน้าตั้งค่า กด <b>ตรวจเวอร์ชัน</b> ถ้ามีเวอร์ชันใหม่ กดปุ่มเดิมอีกครั้งเพื่ออัปเดต</li></ul>`],
   ["เปิดข้อมูลไม่ได้", `<p>กด <b>ลองอีกครั้ง</b> ถ้ายังไม่ได้ให้ออกจากระบบแล้วเข้าใหม่</p>`],
   ["ติดตั้งบนมือถือ", `<ul><li><b>Android:</b> เปิดด้วย Chrome กดจุด 3 จุด → เพิ่มลงในหน้าจอหลัก (บางเครื่องชื่อ Install and create shortcut) → Install ถ้าไอคอนไม่ขึ้น ให้เลือก Create shortcut แทน</li><li><b>iPhone:</b> เปิดด้วย Safari กดปุ่มแชร์ → เพิ่มไปยังหน้าจอโฮม</li></ul><p>ถ้าแอปเปลี่ยนสีแล้ว แต่แถบขอบจอล่างหรือไอคอนยังเป็นสีเดิม ให้ถอนแอปออกแล้วเพิ่มใหม่ ข้อมูลไม่หาย</p>`],
   ["บทบาท", `<ul><li><b>ผู้ดูแล:</b> ทำได้ทุกอย่าง อนุมัติคนเข้า ตั้งค่า และลบงาน</li>
@@ -972,8 +973,11 @@ async function checkNow(b) {
 }
 
 $("#ver").textContent = "v" + APP_VERSION;
+const showDate = () => { $("#date").textContent = fDate(today()); };
+showDate();
+addEventListener("hashchange", showDate);
 addEventListener("hashchange", route);
-document.addEventListener("visibilitychange", () => { if (!document.hidden) { check(false); checkUpdate(); } });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { showDate(); check(false); checkUpdate(); } });
 onAuthStateChanged(auth, (u) => { ready = true; user = u; if (!u) { mailNote = ""; stopData(); } if (!signingUp) route(); if (u) check(false); });
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 route(); checkUpdate();
