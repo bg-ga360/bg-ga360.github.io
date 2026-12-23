@@ -9,8 +9,9 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 
-const APP_VERSION = "1.5";
+const APP_VERSION = "1.6";
 const CHANGELOG = [
+  ["1.6", "สถานที่เป็นลำดับชั้น 5 ระดับ (Area สาขา อาคาร จุดย่อย ห้อง) เลือกกรองได้หลายที่ และจำกัดคนเห็นสืบทอดลงรายการย่อย"],
   ["1.5", "ลบสถานที่ที่ไม่มีงานใช้ได้ และเรียงสถานที่ตามตัวอักษร"],
   ["1.4", "ใช้ไอคอนเมนูแบบเดิม (v1.1)"],
   ["1.3", "ไอคอนเมนูด้านล่างเป็นสีน้ำเงินชุดเดียวกับธีม"],
@@ -31,13 +32,16 @@ const HELP = [
     <li><b>ผู้บริหาร:</b> ดูและให้ความเห็น แต่แก้งานไม่ได้</li>
     <li><b>Staff:</b> สร้างงาน เห็นงานตัวเองและงานในแผนก แก้ได้เฉพาะงานที่ตัวเองรับผิดชอบ หรืองานที่สร้างแล้วยังไม่มีคนรับ</li></ul>
     <p>งานที่มี 🔒 เห็นเฉพาะคนที่ผู้ดูแลเลือกไว้</p>`],
-  ["สร้างและมอบงาน", `<p>กด <b>＋</b> กรอกชื่องานกับสถานที่ แล้วเลือกผู้รับผิดชอบ ถ้าไม่เลือก งานจะไปอยู่ที่ <b>รอมอบหมาย</b> ให้หัวหน้ามอบต่อ แผนกของงานตามแผนกของผู้รับผิดชอบเสมอ</p>`],
+  ["สร้างและมอบงาน", `<p>กด <b>＋</b> กรอกชื่องานกับสถานที่ (เลือกทีละระดับ หยุดที่ระดับไหนก็ได้) แล้วเลือกผู้รับผิดชอบ ถ้าไม่เลือก งานจะไปอยู่ที่ <b>รอมอบหมาย</b> ให้หัวหน้ามอบต่อ แผนกของงานตามแผนกของผู้รับผิดชอบเสมอ</p>`],
+  ["กรองตามสถานที่", `<p>ในหน้ารายการกด <b>สถานที่</b> แล้วติ๊กได้หลายที่ ติ๊กตัวแม่ = รวมรายการย่อยทั้งหมด · กด ▸ เพื่อเปิดดูรายการย่อย · กด <b>ล้าง</b> เพื่อดูทุกที่ · เครื่องจะจำที่เลือกไว้</p>`],
   ["อัปเดตงาน", `<ul><li>เปิดงาน แล้วกดสถานะ ยังไม่เริ่ม / กำลังทำ / ติดปัญหา / เสร็จ</li><li>ติดปัญหาต้องบอกว่าติดอะไรอยู่ 1 บรรทัด</li>
     <li>แนบรูปก่อนและหลังรวมกันไม่เกิน 4 รูป แอปย่อให้เอง รูปต้นฉบับยังอยู่ในมือถือ</li><li>เลยกำหนด แอปคำนวณให้</li></ul>`],
   ["ใช้คู่กับ LINE", `<p>คุยและส่งรูปใน LINE ได้ตามปกติ แต่ <b>งานที่ต้องตาม ต้องอยู่ในแอป</b> เปิดงานแล้วกด <b>แชร์ไป LINE</b> เพื่อส่งสรุปพร้อมลิงก์เข้ากลุ่ม งานที่มี 🔒 แชร์ไม่ได้</p>`],
   ["ประชุม", `<p>เมนู <b>ประชุม</b> เลือกชื่อการประชุม จะเห็นงานติดปัญหาและเลยกำหนดก่อน ตามด้วยงานค้าง และงานที่เสร็จใน 7 วัน</p>`],
-  ["ตั้งค่า (ผู้ดูแล)", `<ul><li>อนุมัติคน เลือกบทบาทและแผนก</li><li>แก้สถานที่ ส่วน แผนก การประชุม และโดเมนอีเมล · รายการที่เลิกใช้ให้ <b>ซ่อน</b> งานเก่าจะไม่หาย</li><li>สถานที่เรียงตามตัวอักษรให้เอง และ <b>ลบ</b> ได้ถ้ายังไม่มีงานใช้</li>
-    <li><b>จำกัดคนเห็น:</b> เลือกคนที่เห็นงานของสถานที่หรือแผนกนั้น คนอื่นไม่เห็นเลย ยกเว้นผู้ดูแล</li><li>Export เป็นไฟล์ CSV เปิดด้วย Excel ได้ (ไม่มีรูป) ควรทำเดือนละครั้งเพื่อสำรองข้อมูล</li></ul>`],
+  ["ตั้งค่า (ผู้ดูแล)", `<ul><li>อนุมัติคน เลือกบทบาทและแผนก</li><li>แก้สถานที่ ส่วน แผนก การประชุม และโดเมนอีเมล · รายการที่เลิกใช้ให้ <b>ซ่อน</b> งานเก่าจะไม่หาย</li><li><b>สถานที่ 5 ระดับ:</b> Area › สาขา › อาคาร › จุดย่อย › ห้อง ข้ามระดับได้ เช่น Area › อาคาร · กด <b>＋</b> ท้ายรายการเพื่อเพิ่มข้างใต้ · กดแก้ไขเพื่อย้ายไปใต้ที่อื่น งานเดิมตามไปเอง</li>
+    <li>เพิ่มหลายที่พร้อมกัน ใช้ - บอกความลึก เช่น บรรทัด "เหนือ" ตามด้วย "- สาขา 1" และ "-- อาคาร A"</li>
+    <li>สถานที่เรียงตามตัวอักษรให้เอง · <b>ซ่อน</b> ตัวแม่ = ซ่อนรายการย่อยทั้งหมด · <b>ลบ</b> ได้ถ้าไม่มีงานใช้และไม่มีรายการย่อย</li>
+    <li><b>จำกัดคนเห็น:</b> เลือกคนที่เห็นงานของสถานที่หรือแผนกนั้น คนอื่นไม่เห็นเลย ยกเว้นผู้ดูแล · ตั้งที่สถานที่ไหน รายการย่อยข้างใต้ใช้รายชื่อเดียวกันหมด แก้ได้ที่ตัวแม่</li><li>Export เป็นไฟล์ CSV เปิดด้วย Excel ได้ (ไม่มีรูป) ควรทำเดือนละครั้งเพื่อสำรองข้อมูล</li></ul>`],
 ];
 const ROLES = { admin: "ผู้ดูแล", head: "หัวหน้า", exec: "ผู้บริหาร", staff: "Staff" };
 const ST = { new: "ยังไม่เริ่ม", doing: "กำลังทำ", stuck: "ติดปัญหา", done: "เสร็จ" };
@@ -165,8 +169,9 @@ async function logout() {
 
 // ---------- ข้อมูล ----------
 // me = users/{uid} · cfg = meta/config · ppl = meta/people.m · qs = งานจากแต่ละ query · done = งานที่เสร็จแยกตามเดือน
+function savedLocs() { try { const v = JSON.parse(localStorage.getItem("ga360.loc")); return Array.isArray(v) ? v : []; } catch { return []; } }
 const S = { me: undefined, cfg: null, ppl: {}, qs: [], done: {}, pend: [], err: "",
-  f: { st: "open", loc: "", dept: "", to: "", txt: "", urg: false, more: false }, mine: "to", meet: "" };
+  f: { st: "open", loc: savedLocs(), tree: false, open: new Set(), dept: "", to: "", txt: "", urg: false, more: false }, mine: "to", meet: "" };
 let starting = false, tried = false, unMe = null, unData = [], dataKey = "";
 const D = (...p) => doc(db, ...p);
 const uid = () => user.uid;
@@ -214,8 +219,8 @@ function startData() {
     const base = { locs: [], secs: [], depts: [], meets: [], domains: [], lim: {} };
     if (!s.exists() && !s.metadata?.fromCache && isAdmin()) setDoc(D("meta", "config"), base).catch(bad);
     S.cfg = Object.assign(base, s.data());
-    S.cfg.locs = [...S.cfg.locs].sort((a, b) => a.name.localeCompare(b.name, "en", { numeric: true })); // A–Z ก่อน แล้ว ก–ฮ (ข้ามสระหน้า)
-    if (S.f.loc && !byId("locs", S.f.loc)) S.f.loc = "";
+    S.cfg.locs = treeSort(S.cfg.locs);
+    if (s.exists()) S.f.loc = S.f.loc.filter((id) => byId("locs", id));
     soft();
   }, bad));
   unData.push(onSnapshot(D("meta", "people"), (s) => { S.ppl = s.data()?.m || {};
@@ -248,7 +253,26 @@ const nm = (list, id) => byId(list, id)?.name || "";
 const who = (u) => S.ppl[u]?.n || "ไม่ทราบชื่อ";
 const deptName = (id) => nm("depts", id) || nm("secs", id);
 const secOf = (id) => byId("depts", id)?.sec || id;
-const live = (list) => (S.cfg?.[list] || []).filter((x) => !x.hide);
+const live = (list) => (S.cfg?.[list] || []).filter((x) => list === "locs" ? !chain(x.id).some((y) => y.hide) : !x.hide);
+// สถานที่เป็นลำดับชั้น: pa = id ตัวแม่ ("" = บนสุด) lv = 1–5 · ข้อมูลเก่าไม่มีสองช่องนี้
+const LV = ["Area", "สาขา", "อาคาร", "จุดย่อย", "ห้อง"];
+// เรียงเป็นต้นไม้ พี่น้องเรียง A–Z ก่อน แล้ว ก–ฮ (ข้ามสระหน้า)
+function treeSort(locs) {
+  const all = locs.map((l) => ({ ...l, pa: l.pa || "", lv: l.lv || 1 })).sort((a, b) => a.name.localeCompare(b.name, "en", { numeric: true }));
+  const ids = new Set(all.map((l) => l.id)), out = new Set();
+  const walk = (pa) => all.forEach((l) => { if (!out.has(l) && (ids.has(l.pa) ? l.pa : "") === pa) { out.add(l); walk(l.id); } });
+  walk(""); all.forEach((l) => out.add(l));
+  return [...out];
+}
+// [บนสุด, …, ตัวเอง]
+function chain(id) {
+  const out = [];
+  for (let l = byId("locs", id); l && !out.includes(l); l = byId("locs", l.pa)) out.unshift(l);
+  return out;
+}
+const path = (id) => chain(id).map((l) => l.name).join(" › ");
+const kids = (id) => S.cfg.locs.filter((l) => l.pa === id);
+const desc = (id) => S.cfg.locs.filter((l) => l.id !== id && chain(l.id).some((x) => x.id === id));
 const limOf = (loc, dept) => S.cfg.lim[loc] || S.cfg.lim[dept] || null;
 const newId = () => doc(collection(db, "tasks")).id;
 const opts = (arr, sel, first) => (first !== undefined ? `<option value="">${esc(first)}</option>` : "") + arr.map(([v, t]) => `<option value="${esc(v)}"${v === sel ? " selected" : ""}>${esc(t)}</option>`).join("");
@@ -330,31 +354,68 @@ const badge = (t) => `${t.urg && t.open ? `<b class="bd urg">ด่วน</b>` :
 function rowHtml(t, showLoc) {
   return `<a class="row" href="#/t/${t.id}"><span class="th">${t.th ? `<img src="${esc(t.th)}" alt="">` : "📋"}</span><span class="rt">
     <span class="bds">${badge(t)}</span><span class="tt">${esc(t.t)}</span>
-    <span class="sub">${showLoc ? esc(nm("locs", t.loc)) + " · " : ""}${t.to ? esc(who(t.to)) : "รอมอบหมาย"} · ${t.open ? fDate(t.due) : "เสร็จ " + fTime(t.doneAt)}</span>
+    <span class="sub">${showLoc && path(t.loc) ? esc(path(t.loc)) + " · " : ""}${t.to ? esc(who(t.to)) : "รอมอบหมาย"} · ${t.open ? fDate(t.due) : "เสร็จ " + fTime(t.doneAt)}</span>
     ${t.st === "stuck" && t.why ? `<span class="why">ติด: ${esc(t.why)}</span>` : ""}${t.lc ? `<span class="sub cl">💬 ${esc(who(t.lc.by))}: ${esc(t.lc.x)}</span>` : ""}</span></a>`;
 }
 const rank = (a, b) => (late(b) - late(a)) || (b.urg - a.urg) || (a.due || "9999").localeCompare(b.due || "9999") || a.at - b.at;
-const rows = (ts, loc, empty = "ไม่มีงาน") => ts.length ? ts.map((t) => rowHtml(t, loc)).join("") : `<p class="muted center">${empty}</p>`;
+const rows = (ts, loc, empty = "ไม่มีงาน") => ts.length ? ts.map((t) => rowHtml(t, typeof loc === "function" ? loc(t) : loc)).join("") : `<p class="muted center">${empty}</p>`;
 const chip = (on, data, label) => `<button class="chip${on ? " on" : ""}" ${data} aria-pressed="${!!on}">${label}</button>`;
 const monOpts = (sel) => opts([...Array(12)].map((_, i) => { const d = new Date(); d.setDate(1); d.setMonth(d.getMonth() - i); return [monKey(d), d.toLocaleDateString(TZ, { month: "long", year: "numeric" })]; }), sel);
 
 const TESTS = { open: () => true, late, stuck: (t) => t.st === "stuck", wait: (t) => !t.to };
 function matchF(t) {
   const f = S.f, q = lower(f.txt);
-  return (!f.loc || t.loc === f.loc) && (!f.dept || t.dept === f.dept || secOf(t.dept) === f.dept) && (!f.to || t.to === f.to) && (!f.urg || t.urg)
-    && (!q || lower([t.t, t.d, t.why, nm("locs", t.loc), t.to && who(t.to)].join(" ")).includes(q));
+  return (!f.loc.length || chain(t.loc).some((l) => f.loc.includes(l.id))) && (!f.dept || t.dept === f.dept || secOf(t.dept) === f.dept) && (!f.to || t.to === f.to) && (!f.urg || t.urg)
+    && (!q || lower([t.t, t.d, t.why, path(t.loc), t.to && who(t.to)].join(" ")).includes(q));
+}
+// แผงเลือกสถานที่: f.loc เก็บเฉพาะตัวบนสุดที่ติ๊ก ลูกถือว่าติ๊กตาม
+function treeHtml(pa, depth = 0) {
+  return live("locs").filter((l) => depth ? l.pa === pa : !byId("locs", l.pa)).map((l) => {
+    const sub = live("locs").some((x) => x.pa === l.id), open = S.f.open.has(l.id);
+    return `<div class="tn" style="padding-left:${depth * 16}px">${sub ? `<button class="tg" data-tg="${l.id}" aria-expanded="${open}" aria-label="เปิดหรือย่อ ${esc(l.name)}">${open ? "▾" : "▸"}</button>` : `<span class="tg"></span>`}<label class="ck"><span>${esc(l.name)}</span><input type="checkbox" data-l="${l.id}"></label></div>${sub && open ? treeHtml(l.id, depth + 1) : ""}`;
+  }).join("");
+}
+function bindTree() {
+  const f = S.f, on = (id) => chain(id).some((l) => f.loc.includes(l.id));
+  view.querySelectorAll("[data-l]").forEach((c) => {
+    const id = c.dataset.l;
+    c.checked = on(id); c.indeterminate = !c.checked && desc(id).some((l) => f.loc.includes(l.id));
+    c.onchange = () => { setLocs(pickLoc(f.loc, id, c.checked)); };
+  });
+  view.querySelectorAll("[data-tg]").forEach((b) => b.onclick = () => { const id = b.dataset.tg; f.open.has(id) ? f.open.delete(id) : f.open.add(id); renderList(); });
+  if ($("#lc")) $("#lc").onclick = () => setLocs([]);
+}
+function pickLoc(sel, id, on) {
+  const set = new Set(sel), line = chain(id), sibs = (l) => live("locs").filter((x) => x.pa === l.pa);
+  if (on) {
+    desc(id).forEach((l) => set.delete(l.id)); set.add(id);
+    // ติ๊กครบทุกลูก = ติ๊กตัวแม่
+    for (let i = line.length - 1; i > 0 && sibs(line[i]).every((x) => set.has(x.id)); i--) { sibs(line[i]).forEach((x) => set.delete(x.id)); set.add(line[i - 1].id); }
+  } else {
+    // เอาลูกออกจากแม่ที่ติ๊กอยู่ = แตกแม่เป็นลูกที่เหลือ
+    const top = line.findIndex((l) => set.has(l.id));
+    if (top >= 0) for (let i = top; i < line.length - 1; i++) { set.delete(line[i].id); sibs(line[i + 1]).forEach((x) => x.id !== line[i + 1].id && set.add(x.id)); }
+    set.delete(id); desc(id).forEach((l) => set.delete(l.id));
+  }
+  return [...set];
+}
+function setLocs(ids) {
+  S.f.loc = ids; try { localStorage.setItem("ga360.loc", JSON.stringify(ids)); } catch {}
+  renderList();
 }
 function renderList() {
   const f = S.f, base = openTasks().filter(matchF), n = (k) => base.filter(TESTS[k]).length;
   const used = [f.dept, f.to, f.urg].filter(Boolean).length;
   view.innerHTML = `<div class="tools"><input type="search" id="q" placeholder="ค้นหางาน สถานที่ ชื่อคน" aria-label="ค้นหา" value="${esc(f.txt)}">
-    <div class="chips">${chip(!f.loc, 'data-loc=""', "ทุกสถานที่")}${live("locs").map((l) => chip(f.loc === l.id, `data-loc="${l.id}"`, esc(l.name))).join("")}</div>
+    <div class="chips">${chip(f.loc.length, 'id="lb" aria-expanded="' + !!f.tree + '"', `สถานที่${f.loc.length ? " " + f.loc.length : ""} ${f.tree ? "▴" : "▾"}`)}</div>
+    ${f.tree ? `<div class="panel tree">${treeHtml("")}${live("locs").length ? `<button class="btn" id="lc">ล้าง</button>` : `<p class="muted">ยังไม่มีสถานที่</p>`}</div>` : ""}
     <div class="chips">${[["open", "ค้าง"], ["late", "เลยกำหนด"], ["stuck", "ติดปัญหา"], ["wait", "รอมอบหมาย"]].map(([k, t]) => chip(f.st === k, `data-st="${k}"`, `${t} ${n(k)}`)).join("")}${chip(f.st === "done", 'data-st="done"', "เสร็จ")}${chip(f.more, 'id="more"', `ตัวกรอง${used ? " " + used : ""}`)}</div>
     ${f.more ? `<div class="panel"><label for="fd">ส่วน / แผนก</label><select id="fd">${deptOpts(f.dept, "ทั้งหมด")}</select>
       <label for="ft">ผู้รับผิดชอบ</label><select id="ft">${opts(people(["admin", "head", "staff"]).map(([u, p]) => [u, p.n]), f.to, "ทุกคน")}</select>
       <label class="ck"><input type="checkbox" id="fu"${f.urg ? " checked" : ""}> เฉพาะงานด่วน</label></div>` : ""}</div><div id="list"></div>`;
   $("#q").oninput = (e) => { f.txt = e.target.value; drawList(); };
-  view.querySelectorAll("[data-loc]").forEach((b) => b.onclick = () => { f.loc = b.dataset.loc; renderList(); });
+  $("#lb").onclick = () => { f.tree = !f.tree; renderList(); };
+  if (f.tree) bindTree();
   view.querySelectorAll("[data-st]").forEach((b) => b.onclick = () => { f.st = b.dataset.st; renderList(); });
   $("#more").onclick = () => { f.more = !f.more; renderList(); };
   if (f.more) {
@@ -375,8 +436,8 @@ async function drawList() {
     return;
   }
   const ts = openTasks().filter(matchF).filter(TESTS[S.f.st]).sort(rank);
-  const order = [...S.cfg.locs.map((l) => l.id)], ids = [...new Set(ts.map((t) => t.loc))].sort((a, b) => order.indexOf(a) - order.indexOf(b));
-  box.innerHTML = ids.length ? ids.map((l) => { const g = ts.filter((t) => t.loc === l); return `<section class="grp"><h3>${esc(nm("locs", l) || "ไม่ระบุสถานที่")} <span class="muted">${g.length}</span></h3><div class="rows">${rows(g)}</div></section>`; }).join("")
+  const top = (t) => chain(t.loc)[0]?.id || "", order = S.cfg.locs.map((l) => l.id), ids = [...new Set(ts.map(top))].sort((a, b) => order.indexOf(a) - order.indexOf(b));
+  box.innerHTML = ids.length ? ids.map((l) => { const g = ts.filter((t) => top(t) === l); return `<section class="grp"><h3>${esc(nm("locs", l) || "ไม่ระบุสถานที่")} <span class="muted">${g.length}</span></h3><div class="rows">${rows(g, (t) => t.loc !== l)}</div></section>`; }).join("")
     : `<p class="muted center">${openTasks().length ? "ไม่มีงานตามที่เลือก" : S.me.role === "exec" ? "ยังไม่มีงานค้าง" : "ยังไม่มีงานค้าง กด ＋ เพื่อสร้างงาน"}</p>`;
 }
 
@@ -417,7 +478,7 @@ function openTask(id) {
   }, () => { c.t = null; if (cur === c) drawTask(); }));
 }
 function shareText(t) {
-  return `📋 ${t.t}\nสถานที่: ${nm("locs", t.loc)}\nผู้รับผิดชอบ: ${t.to ? who(t.to) : "รอมอบหมาย"}\nกำหนดเสร็จ: ${fDate(t.due)}\nสถานะ: ${ST[t.st]}${t.why ? ` (${t.why})` : ""}\n${location.origin}${location.pathname}?openExternalBrowser=1#/t/${t.id}`;
+  return `📋 ${t.t}\nสถานที่: ${path(t.loc)}\nผู้รับผิดชอบ: ${t.to ? who(t.to) : "รอมอบหมาย"}\nกำหนดเสร็จ: ${fDate(t.due)}\nสถานะ: ${ST[t.st]}${t.why ? ` (${t.why})` : ""}\n${location.origin}${location.pathname}?openExternalBrowser=1#/t/${t.id}`;
 }
 function drawTask() {
   if (!location.hash.startsWith("#/t/") || !S.cfg) return;
@@ -428,7 +489,7 @@ function drawTask() {
   const ph = (k, h) => { const l = t.ph.filter((p) => p.k === k); return l.length || ed ? `<h3>${h}</h3><div class="phs">${l.map((p) => `<span class="phw"><button class="ph" data-ph="${p.id}" aria-label="ดู${h}">…</button>${ed ? `<button class="px" data-del="${p.id}" aria-label="ลบรูป">✕</button>` : ""}</span>`).join("")}${ed && t.ph.length < MAX_PH ? `<button class="ph add" data-add="${k}">＋ รูป</button>` : ""}</div>` : ""; };
   view.innerHTML = `<article class="card"><div class="bds">${badge(t)}</div><h2>${esc(t.t)}</h2>${t.d ? `<p class="pre">${esc(t.d)}</p>` : ""}
     ${t.st === "stuck" ? `<p class="note"><b>ติดอะไรอยู่:</b> ${esc(t.why)}</p>` : ""}
-    <dl><dt>สถานที่</dt><dd>${esc(nm("locs", t.loc))}</dd><dt>ผู้รับผิดชอบ</dt><dd>${t.to ? esc(who(t.to)) : "รอมอบหมาย"}</dd><dt>แผนก</dt><dd>${esc(deptName(t.dept) || "-")}</dd>
+    <dl><dt>สถานที่</dt><dd>${esc(path(t.loc))}</dd><dt>ผู้รับผิดชอบ</dt><dd>${t.to ? esc(who(t.to)) : "รอมอบหมาย"}</dd><dt>แผนก</dt><dd>${esc(deptName(t.dept) || "-")}</dd>
       <dt>ผู้สั่งงาน</dt><dd>${esc(who(t.by))}</dd><dt>กำหนดเสร็จ</dt><dd>${fDate(t.due)}</dd>${t.meets.length ? `<dt>ประชุม</dt><dd>${t.meets.map((m) => esc(nm("meets", m))).join(", ")}</dd>` : ""}
       <dt>สร้างโดย</dt><dd>${esc(who(t.cr))} · ${fTime(t.at)}</dd></dl>
     ${ed ? `<h3>เปลี่ยนสถานะ</h3><div class="seg four">${Object.entries(ST).map(([k, v]) => chip(t.st === k, `data-s="${k}"`, v)).join("")}</div>
@@ -488,21 +549,21 @@ async function delTask(t) {
 
 // ---------- สร้าง / แก้ไขงาน ----------
 async function renderForm(id) {
-  let t = { t: "", d: "", loc: S.f.loc, to: S.me.role === "staff" ? uid() : "", by: uid(), cr: uid(), due: "", urg: false, meets: [], ph: [], dept: "" };
+  let t = { t: "", d: "", loc: S.f.loc.length === 1 ? S.f.loc[0] : "", to: S.me.role === "staff" ? uid() : "", by: uid(), cr: uid(), due: "", urg: false, meets: [], ph: [], dept: "" };
   if (id) {
     const s = await getDoc(D("tasks", id)).catch(() => null);
     if (location.hash !== "#/edit/" + id) return;
     if (!s?.exists() || !canFull((t = { id, ...s.data() }))) { view.innerHTML = `<div class="card auth"><h2>แก้ไขงานนี้ไม่ได้</h2><a href="#/">กลับไปรายการงาน</a></div>`; return; }
   }
   const staff = S.me.role === "staff", locs = live("locs").filter((l) => isAdmin() || !S.cfg.lim[l.id] || S.cfg.lim[l.id].includes(uid()));
-  if (t.loc && !locs.some((l) => l.id === t.loc)) { const l = byId("locs", t.loc); id && l ? locs.push(l) : (t.loc = ""); }
+  if (t.loc && !locs.some((l) => l.id === t.loc)) { id && byId("locs", t.loc) ? chain(t.loc).forEach((l) => locs.includes(l) || locs.push(l)) : (t.loc = ""); }
   const tos = staff ? [[uid(), "ฉันรับผิดชอบเอง"]] : people(["admin", "head", "staff"]).map(([u, p]) => [u, `${p.n}${deptName(p.d) ? " · " + deptName(p.d) : ""}`]);
   if (t.to && !tos.some(([u]) => u === t.to)) tos.push([t.to, who(t.to)]);
   const bys = people(["admin", "head", "exec", "staff"]).map(([u, p]) => [u, p.n]);
   const pend = [];
   view.innerHTML = `<form class="card"><h2>${id ? "แก้ไขงาน" : "งานใหม่"}</h2>
     <label for="t">ชื่องาน</label><input id="t" name="t" maxlength="200" value="${esc(t.t)}" required>
-    <label for="loc">สถานที่</label><select id="loc" name="loc" required>${opts(locs.map((l) => [l.id, l.name]), t.loc, "เลือกสถานที่")}</select>
+    <label for="loc">สถานที่</label><div id="locbox"></div>
     <label for="to">ผู้รับผิดชอบ</label><select id="to" name="to">${opts(tos, t.to, staff ? "ส่งให้หัวหน้าพิจารณา" : "ยังไม่มอบหมาย")}</select>
     <div class="two"><div><label for="due">กำหนดเสร็จ</label><input id="due" name="due" type="date" value="${esc(t.due)}"></div>
     ${staff ? "" : `<div><label for="by">ผู้สั่งงาน</label><select id="by" name="by">${opts(bys, t.by)}</select></div>`}</div>
@@ -518,9 +579,23 @@ async function renderForm(id) {
     if ($("#na")) $("#na").onclick = () => pickPhoto((fs) => run($("#na"), async () => { for (const f of fs.slice(0, MAX_PH - pend.length)) pend.push({ id: newId(), ...(await shrink(f)) }); drawP(); }));
   };
   drawP();
+  let loc = t.loc;
+  const drawLoc = () => {
+    const line = chain(loc).map((l) => l.id), box = $("#locbox");
+    let html = "";
+    for (let i = 0; ; i++) {
+      const pa = i ? line[i - 1] : "", list = locs.filter((l) => pa ? l.pa === pa : !byId("locs", l.pa));
+      if (i && (!pa || !list.length)) break;
+      html += `<select id="loc${i || ""}" data-i="${i}" aria-label="สถานที่ระดับ ${i + 1}"${i ? ' class="sublv"' : " required"}>${opts(list.map((l) => [l.id, l.name]), line[i], i ? "ไม่ระบุละเอียดกว่านี้" : "เลือกสถานที่")}</select>`;
+      if (!line[i]) break;
+    }
+    box.innerHTML = html;
+    box.querySelectorAll("select").forEach((x) => x.onchange = () => { const i = +x.dataset.i; loc = x.value || (i ? line[i - 1] : ""); drawLoc(); $("#loc" + (i || "")).focus(); });
+  };
+  drawLoc();
   const f = view.querySelector("form");
   onForm(async (v) => {
-    const now = Date.now(), n = { t: v.t.trim(), d: v.d.trim(), loc: v.loc, to: v.to, by: staff ? t.by : v.by, due: v.due, urg: !!v.urg, meets: [...f.querySelectorAll("[name=meets]:checked")].map((x) => x.value).concat(t.meets.filter((m) => byId("meets", m)?.hide)), cr: t.cr };
+    const now = Date.now(), n = { t: v.t.trim(), d: v.d.trim(), loc, to: v.to, by: staff ? t.by : v.by, due: v.due, urg: !!v.urg, meets: [...f.querySelectorAll("[name=meets]:checked")].map((x) => x.value).concat(t.meets.filter((m) => byId("meets", m)?.hide)), cr: t.cr };
     if (!n.t) throw { say: "กรอกชื่องาน" };
     // หัวหน้ารับงานที่ Staff ส่งมาแล้วมอบต่อ = หัวหน้าเป็นผู้สั่งงาน
     if (id && !staff && !t.to && n.to && n.by === t.by && S.ppl[t.by]?.r === "staff") n.by = uid();
@@ -529,7 +604,7 @@ async function renderForm(id) {
     const b = writeBatch(db), nid = id || newId();
     if (id) {
       const ch = [];
-      if (n.t !== t.t) ch.push(`ชื่องาน: ${n.t}`); if (n.loc !== t.loc) ch.push(`สถานที่: ${nm("locs", n.loc)}`);
+      if (n.t !== t.t) ch.push(`ชื่องาน: ${n.t}`); if (n.loc !== t.loc) ch.push(`สถานที่: ${path(n.loc)}`);
       if (n.to !== t.to) ch.push(`ผู้รับผิดชอบ: ${n.to ? who(n.to) : "รอมอบหมาย"}`); if (n.due !== t.due) ch.push(`กำหนดเสร็จ: ${fDate(t.due)} → ${fDate(n.due)}`);
       if (n.by !== t.by) ch.push(`ผู้สั่งงาน: ${who(n.by)}`); if (n.urg !== t.urg) ch.push(n.urg ? "ตั้งเป็นงานด่วน" : "ยกเลิกงานด่วน"); if (n.d !== t.d) ch.push("แก้รายละเอียด");
       b.update(D("tasks", id), n); logTo(b, id, "แก้ไขงาน" + (ch.length ? "\n" + ch.join("\n") : ""));
@@ -547,13 +622,15 @@ const LISTS = { locs: "สถานที่", secs: "ส่วน", depts: "แ
 let setOpen = "", users = null;
 function renderSettings() {
   const sec = (k, h, body) => `<details class="card" data-k="${k}"${setOpen === k ? " open" : ""}><summary>${h}</summary>${body}</details>`;
-  const item = (l, x) => `<div class="it${x.hide ? " off" : ""}"><span class="rt">${l === "depts" ? `<span class="sub">${esc(nm("secs", x.sec))}</span>` : ""}<b>${esc(x.name)}</b>${S.cfg.lim[x.id] ? `<span class="sub">🔒 เห็นได้ ${S.cfg.lim[x.id].length} คน</span>` : ""}${x.hide ? `<span class="sub">ซ่อนอยู่</span>` : ""}</span><button class="btn sm" data-ed="${l}|${x.id}">แก้ไข</button>${l === "locs" ? `<button class="btn sm bad" data-rm="${x.id}">ลบ</button>` : ""}</div>`;
-  const listSec = (l) => sec(l, LISTS[l], (l === "depts" ? S.cfg.secs.flatMap((s) => S.cfg.depts.filter((d) => d.sec === s.id)) : S.cfg[l]).map((x) => item(l, x)).join("") + `<button class="btn" data-ed="${l}|">เพิ่ม${LISTS[l]}</button>`);
+  const item = (l, x) => `<div class="it${x.hide ? " off" : ""}"><span class="rt">${l === "depts" ? `<span class="sub">${esc(nm("secs", x.sec))}</span>` : ""}<b>${esc(x.name)}</b>${S.cfg.lim[x.id] ? `<span class="sub">🔒 เห็นได้ ${S.cfg.lim[x.id].length} คน</span>` : ""}${x.hide ? `<span class="sub">ซ่อนอยู่</span>` : ""}</span><button class="btn sm" data-ed="${l}|${x.id}">แก้ไข</button></div>`;
+  const locItem = (x) => { const dep = chain(x.id).length - 1, off = chain(x.id).some((y) => y.hide);
+    return `<div class="it${off ? " off" : ""}" style="padding-left:${dep * 14}px"><span class="rt"><b>${esc(x.name)}</b><span class="sub">${LV[x.lv - 1]}${S.cfg.lim[x.id] ? ` · 🔒 ${S.cfg.lim[x.id].length} คน` : ""}${off ? " · ซ่อนอยู่" : ""}</span></span>${x.lv < LV.length ? `<button class="btn sm" data-add-under="${x.id}" aria-label="เพิ่มใต้ ${esc(x.name)}">＋</button>` : `<span></span>`}<button class="btn sm" data-ed="locs|${x.id}">แก้ไข</button><button class="btn sm bad" data-rm="${x.id}">ลบ</button></div>`; };
+  const listSec = (l) => sec(l, LISTS[l], (l === "depts" ? S.cfg.secs.flatMap((s) => S.cfg.depts.filter((d) => d.sec === s.id)) : S.cfg[l]).map((x) => l === "locs" ? locItem(x) : item(l, x)).join("") + `<button class="btn" data-ed="${l}|">เพิ่ม${LISTS[l]}</button>`);
   view.innerHTML = `<h2>ตั้งค่า</h2><section class="card"><b>${esc(S.me.name)}</b><br><span class="muted">${esc(S.me.email)}<br>${ROLES[S.me.role]}${deptName(S.me.dept) ? " · " + esc(deptName(S.me.dept)) : ""}</span><button class="btn" id="out">ออกจากระบบ</button></section>
     ${isAdmin() ? `${S.pend.length ? `<section class="card"><h3 class="top">รออนุมัติ ${S.pend.length} คน</h3>${S.pend.map((p) => userRow(p)).join("")}</section>` : ""}
       ${sec("users", "ผู้ใช้", `<div id="us"><p class="muted">กำลังโหลด…</p></div>`)}${listSec("locs")}${listSec("secs")}${listSec("depts")}${listSec("meets")}
       ${sec("bulk", "เพิ่มหลายรายการพร้อมกัน", `<form id="bk"><label for="bl">เพิ่มเข้า</label><select id="bl"><option value="locs">สถานที่</option><option value="depts">ส่วนและแผนก</option><option value="meets">การประชุม</option></select>
-        <label for="bx">พิมพ์บรรทัดละ 1 รายการ (แผนกให้ขึ้นต้นด้วย - ใต้ชื่อส่วน)</label><textarea id="bx" rows="6" required></textarea><button class="btn pri">เพิ่มรายการ</button></form>`)}
+        <label for="bx">พิมพ์บรรทัดละ 1 รายการ · แผนกให้ขึ้นต้นด้วย - ใต้ชื่อส่วน · สถานที่ย่อยใช้ - บอกความลึก (- สาขา, -- อาคาร)</label><textarea id="bx" rows="6" required></textarea><button class="btn pri">เพิ่มรายการ</button></form>`)}
       ${sec("mail", "อีเมลที่สมัครได้", `<form id="dm"><label for="dx">โดเมนอีเมลบริษัท (บรรทัดละ 1 โดเมน ไม่ต้องใส่ @)</label><textarea id="dx" rows="3">${esc(S.cfg.domains.join("\n"))}</textarea><button class="btn pri">บันทึกโดเมน</button></form>
         <form id="iv"><label for="ie">เพิ่มอีเมลส่วนตัวของคนที่ไม่มีอีเมลบริษัท</label><input id="ie" type="email" required><button class="btn">เพิ่มอีเมล</button></form><div id="il"></div>`)}
       ${sec("exp", "Export ข้อมูล", `<p>งานทั้งหมดเป็นไฟล์ CSV เปิดด้วย Excel ได้ ไม่รวมรูป</p><button class="btn pri" id="ex">Export งานทั้งหมด</button>`)}` : ""}
@@ -563,6 +640,7 @@ function renderSettings() {
   view.querySelectorAll("details").forEach((d) => d.ontoggle = () => { if (d.open) { setOpen = d.dataset.k; if (setOpen === "users") loadUsers(); if (setOpen === "mail") loadInvites(); } else if (setOpen === d.dataset.k) setOpen = ""; });
   bindUsers(view);
   view.querySelectorAll("[data-ed]").forEach((b) => b.onclick = () => editItem(...b.dataset.ed.split("|")));
+  view.querySelectorAll("[data-add-under]").forEach((b) => b.onclick = () => editItem("locs", "", b.dataset.addUnder));
   view.querySelectorAll("[data-rm]").forEach((b) => b.onclick = () => run(b, () => delLoc(b.dataset.rm)));
   $("#bk").onsubmit = (e) => { e.preventDefault(); run(e.submitter, () => bulkAdd($("#bl").value, $("#bx").value)); };
   $("#dm").onsubmit = (e) => { e.preventDefault(); run(e.submitter, async () => {
@@ -620,25 +698,73 @@ async function syncTasks(w, fix = () => ({}), openOnly) {
     await commit(b);
   }
 }
-function editItem(l, id) {
-  const x = byId(l, id) || { name: "" }, canLim = l === "locs" || l === "depts", L = S.cfg.lim[id];
-  dialog(`<h2>${id ? "แก้ไข" : "เพิ่ม"}${LISTS[l]}</h2><label for="xn">ชื่อ</label><input id="xn" name="name" maxlength="80" value="${esc(x.name)}" required>
+// รายชื่อจำกัดคนเห็นของสถานที่สืบทอดลงลูกทุกตัว คืนค่า lim ที่ต้องเขียน { id: รายชื่อ | null }
+function locLim(id, own, before) {
+  const out = {}, same = (a, b) => JSON.stringify(a || null) === JSON.stringify(b || null);
+  if (!same(own, S.cfg.lim[id])) out[id] = own;
+  if (own || before) (id ? desc(id) : []).forEach((c) => { if (!same(own, S.cfg.lim[c.id])) out[c.id] = own; });
+  return out;
+}
+const limPatch = (o) => Object.keys(o).length ? { lim: Object.fromEntries(Object.entries(o).map(([k, v]) => [k, v || deleteField()])) } : {};
+function editItem(l, id, under = "") {
+  const up = byId("locs", under), x = byId(l, id) || { name: "", pa: under, lv: up ? up.lv + 1 : 1 }, canLim = l === "locs" || l === "depts", L = S.cfg.lim[id];
+  const inside = id && l === "locs" ? [id, ...desc(id).map((y) => y.id)] : [];
+  const parents = l === "locs" ? S.cfg.locs.filter((y) => y.lv < LV.length && !inside.includes(y.id)).map((y) => [y.id, path(y.id)]) : [];
+  const m = dialog(`<h2>${id ? "แก้ไข" : "เพิ่ม"}${LISTS[l]}</h2><label for="xn">ชื่อ</label><input id="xn" name="name" maxlength="80" value="${esc(x.name)}" required>
     ${l === "depts" ? `<label for="xs">อยู่ในส่วน</label><select id="xs" name="sec" required>${opts(live("secs").map((s) => [s.id, s.name]), x.sec, "เลือกส่วน")}</select>` : ""}
+    ${l === "locs" ? `<label for="xa">อยู่ใต้</label><select id="xa" name="pa">${opts(parents, x.pa, "ไม่มี (บนสุด)")}</select><label for="xv">ระดับ</label><select id="xv" name="lv"></select>` : ""}
     ${id && l !== "locs" ? `<label for="xp">ลำดับที่</label><input id="xp" name="pos" type="number" min="1" max="${S.cfg[l].length}" value="${S.cfg[l].indexOf(x) + 1}">` : ""}${id ? `<label class="ck"><input type="checkbox" name="hide"${x.hide ? " checked" : ""}> ซ่อน (เลิกใช้ แต่เก็บงานเก่าไว้)</label>` : ""}
-    ${canLim ? `<label class="ck"><input type="checkbox" name="lim"${L ? " checked" : ""}> จำกัดคนเห็น</label><fieldset id="lm"${L ? "" : " hidden"}><legend>คนที่เห็นงานได้ (ผู้ดูแลเห็นเสมอ)</legend>${people(["head", "exec", "staff"]).map(([u, p]) => `<label class="ck"><input type="checkbox" name="u" value="${u}"${L?.includes(u) ? " checked" : ""}> ${esc(p.n)}</label>`).join("") || `<p class="muted">ยังไม่มีผู้ใช้อื่น</p>`}</fieldset>` : ""}`, async (v) => {
+    ${canLim ? `<label class="ck"><input type="checkbox" name="lim"${L ? " checked" : ""}> จำกัดคนเห็น</label><p class="sub" id="li" hidden></p><fieldset id="lm"${L ? "" : " hidden"}><legend>คนที่เห็นงานได้ (ผู้ดูแลเห็นเสมอ)</legend>${people(["head", "exec", "staff"]).map(([u, p]) => `<label class="ck"><input type="checkbox" name="u" value="${u}"${L?.includes(u) ? " checked" : ""}> ${esc(p.n)}</label>`).join("") || `<p class="muted">ยังไม่มีผู้ใช้อื่น</p>`}</fieldset>` : ""}`, async (v) => {
     const name = v.get("name").trim(); if (!name) throw { say: "กรอกชื่อ" };
-    if (S.cfg[l].some((y) => y.id !== id && y.name === name && (l !== "depts" || y.sec === v.get("sec")))) throw { say: "มีชื่อนี้แล้ว" };
-    const n = { id: id || l[0] + newId().slice(0, 7), name, ...(l === "depts" ? { sec: v.get("sec") } : {}), ...(v.get("hide") ? { hide: true } : {}) };
-    const arr = S.cfg[l].filter((y) => y.id !== id), pos = id ? Math.min(Math.max(+v.get("pos") || 1, 1), arr.length + 1) - 1 : arr.length;
+    const loc = l === "locs", pa = loc ? v.get("pa") || "" : "", lv = loc ? +v.get("lv") : 0;
+    if (S.cfg[l].some((y) => y.id !== id && y.name === name && (l !== "depts" || y.sec === v.get("sec")) && (!loc || y.pa === pa))) throw { say: "มีชื่อนี้แล้ว" };
+    if (loc) {
+      const top = byId("locs", pa), low = id ? Math.min(...kids(id).map((y) => y.lv)) : Infinity;
+      if (inside.includes(pa)) throw { say: "ย้ายไปอยู่ใต้ตัวเองไม่ได้" };
+      if (!lv || (top && lv <= top.lv)) throw { say: "ระดับต้องต่ำกว่าตัวแม่" };
+      if (lv >= low) throw { say: `มีรายการลูกระดับ ${LV[low - 1]} อยู่ ต้องเลือกระดับที่สูงกว่านั้น` };
+    }
+    const n = { id: id || l[0] + newId().slice(0, 7), name, ...(l === "depts" ? { sec: v.get("sec") } : {}), ...(loc ? { pa, lv } : {}), ...(v.get("hide") ? { hide: true } : {}) };
+    const arr = S.cfg[l].filter((y) => y.id !== id), pos = id && !loc ? Math.min(Math.max(+v.get("pos") || 1, 1), arr.length + 1) - 1 : arr.length;
     arr.splice(pos, 0, n);
-    const nl = canLim && v.get("lim") ? v.getAll("u").sort() : null, changed = canLim && JSON.stringify(nl) !== JSON.stringify(L || null);
-    await saveCfg({ [l]: arr, ...(changed ? { lim: { [n.id]: nl || deleteField() } } : {}) });
-    if (changed && id) await syncTasks(where(l === "locs" ? "loc" : "dept", "==", id));
-  }).querySelector("[name=lim]")?.addEventListener("change", (e) => (document.querySelector("#lm").hidden = !e.target.checked));
+    const inh = loc && S.cfg.lim[pa], nl = inh || (canLim && v.get("lim") ? v.getAll("u").sort() : null);
+    let set = {};
+    if (loc) {
+      set = locLim(id, nl, L);
+      if (!id) set = nl ? { [n.id]: nl } : {};
+      const other = Object.keys(set).filter((k) => k !== id && S.cfg.lim[k] && JSON.stringify(S.cfg.lim[k]) !== JSON.stringify(L || null)).length;
+      if (inh && L && JSON.stringify(L) !== JSON.stringify(inh) && !confirm(`"${name}" จะใช้รายชื่อคนเห็นของตัวแม่แทนรายชื่อเดิม ทำต่อไหม`)) throw { say: "ยังไม่ได้บันทึก" };
+      if (!nl && L && desc(id).some((c) => S.cfg.lim[c.id]) && !confirm("ปลดจำกัดคนเห็นของรายการย่อยทั้งหมดด้วย ทำต่อไหม")) throw { say: "ยังไม่ได้บันทึก" };
+      if (nl && other && !confirm(`รายการย่อย ${other} รายการมีรายชื่อของตัวเอง จะเปลี่ยนตามตัวแม่ ทำต่อไหม`)) throw { say: "ยังไม่ได้บันทึก" };
+    } else if (canLim && JSON.stringify(nl) !== JSON.stringify(L || null)) set = { [n.id]: nl };
+    await saveCfg({ [l]: arr, ...limPatch(set) });
+    for (const k of Object.keys(set)) if (k !== n.id || id) await syncTasks(where(loc ? "loc" : "dept", "==", k));
+  });
+  const q = (s) => m.querySelector(s), box = q("[name=lim]");
+  // ตัวแม่จำกัดคนเห็นอยู่ ลูกแก้เองไม่ได้
+  let own = L ? [...L] : null;
+  const lock = () => {
+    if (!box) return;
+    const pa = q("#xa")?.value, inh = pa && S.cfg.lim[pa];
+    const show = inh || (box.disabled ? own : box.checked ? [...m.querySelectorAll("[name=u]:checked")].map((c) => c.value) : null);
+    if (inh && !box.disabled) own = box.checked ? [...m.querySelectorAll("[name=u]:checked")].map((c) => c.value) : null;
+    box.disabled = !!inh; box.checked = !!show;
+    m.querySelectorAll("[name=u]").forEach((c) => { c.checked = !!show?.includes(c.value); c.disabled = !!inh; });
+    q("#li").hidden = !inh; q("#li").textContent = inh ? `🔒 จำกัดคนเห็นตาม "${path(pa)}" แก้ได้ที่ตัวแม่` : "";
+    q("#lm").hidden = !box.checked;
+  };
+  const levels = () => {
+    const top = byId("locs", q("#xa").value), min = top ? top.lv + 1 : 1, cur = +q("#xv").value || x.lv;
+    q("#xv").innerHTML = opts(LV.map((n, i) => [String(i + 1), `${i + 1} ${n}`]).slice(min - 1), String(Math.max(cur, min)));
+  };
+  if (box) box.onchange = () => (q("#lm").hidden = !box.checked);
+  if (l === "locs") { levels(); q("#xa").onchange = () => { levels(); lock(); }; }
+  lock();
 }
 // ลบได้เฉพาะสถานที่ที่ไม่มีงานเลย (รวมงานที่เสร็จแล้ว) ไม่อย่างนั้นงานเก่าจะไม่รู้ว่าอยู่ที่ไหน
 async function delLoc(id) {
   const x = byId("locs", id); if (!x) return;
+  if (kids(id).length) throw { say: `ลบ "${x.name}" ไม่ได้ เพราะมีรายการย่อยอยู่ ให้ลบหรือย้ายรายการย่อยก่อน` };
   if ((await getDocs(query(collection(db, "tasks"), where("loc", "==", id), limit(1)))).docs.length)
     throw { say: `ลบ "${x.name}" ไม่ได้ เพราะมีงานใช้อยู่ ให้กดแก้ไขแล้วเลือกซ่อนแทน` };
   if (!confirm(`ลบสถานที่ "${x.name}"?`)) return;
@@ -655,6 +781,24 @@ async function bulkAdd(l, txt) {
       else if (!sec) throw { say: "บรรทัดแรกต้องเป็นชื่อส่วน ไม่ขึ้นต้นด้วย -" };
       else if (!out.depts.some((d) => d.name === name && d.sec === sec.id)) { out.depts.push({ id: mk("depts"), name, sec: sec.id }); n++; }
     }
+  } else if (l === "locs") {
+    const line = [], lim = {};
+    for (const x of lines) {
+      const d = x.match(/^[-\s]*/)[0].replace(/\s/g, "").length, name = x.replace(/^[-\s]+/, "").slice(0, 80);
+      if (!name) continue;
+      while (line.length && line.at(-1).d >= d) line.pop();
+      if (d && !line.length) throw { say: `"${name}" ต้องมีรายการแม่อยู่บรรทัดก่อนหน้า` };
+      const up = line.at(-1)?.it;
+      let it = out.locs.find((y) => y.name === name && y.pa === (up?.id || ""));
+      if (!it) {
+        const lv = Math.max(d + 1, up ? up.lv + 1 : 1);
+        if (lv > LV.length) throw { say: `"${name}" ลึกเกิน ${LV.length} ระดับ` };
+        out.locs.push((it = { id: mk("locs"), name, pa: up?.id || "", lv })); n++;
+        const inh = up && (lim[up.id] || S.cfg.lim[up.id]); if (inh) lim[it.id] = inh;
+      }
+      line.push({ d, it });
+    }
+    Object.assign(out, limPatch(lim));
   } else for (const x of lines) if (!out[l].some((y) => y.name === x)) { out[l].push({ id: mk(l), name: x.slice(0, 80) }); n++; }
   await saveCfg(out); toast(`เพิ่ม ${n} รายการ`); setOpen = l; setTimeout(renderSettings, 0);
 }
@@ -663,7 +807,7 @@ async function exportCsv() {
   const cell = (v) => { let s = String(v ?? ""); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; };
   const day = (ms) => ms ? new Date(ms).toLocaleString("sv-SE").slice(0, 16) : "";
   const R = [["ชื่องาน", "รายละเอียด", "สถานที่", "ส่วน", "แผนก", "ผู้รับผิดชอบ", "ผู้สั่งงาน", "สร้างโดย", "สร้างเมื่อ", "กำหนดเสร็จ", "สถานะ", "ติดอะไรอยู่", "ด่วน", "ประชุม", "เสร็จเมื่อ", "จำนวนรูป", "จำนวนความเห็น", "ความเห็นล่าสุด", "ลิงก์"],
-    ...ds.map((t) => [t.t, t.d, nm("locs", t.loc), nm("secs", secOf(t.dept)), nm("depts", t.dept), t.to && who(t.to), who(t.by), who(t.cr), day(t.at), t.due, ST[t.st], t.why, t.urg ? "ด่วน" : "", t.meets.map((m) => nm("meets", m)).join(", "), day(t.doneAt), t.ph.length, t.cm, t.lc?.x, `${location.origin}${location.pathname}#/t/${t.id}`])];
+    ...ds.map((t) => [t.t, t.d, path(t.loc), nm("secs", secOf(t.dept)), nm("depts", t.dept), t.to && who(t.to), who(t.by), who(t.cr), day(t.at), t.due, ST[t.st], t.why, t.urg ? "ด่วน" : "", t.meets.map((m) => nm("meets", m)).join(", "), day(t.doneAt), t.ph.length, t.cm, t.lc?.x, `${location.origin}${location.pathname}#/t/${t.id}`])];
   const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob(["\ufeff" + R.map((r) => r.map(cell).join(",")).join("\r\n")], { type: "text/csv" }));
   a.download = `GA360_${today()}.csv`; a.click(); toast(`Export ${ds.length} งาน`);
 }

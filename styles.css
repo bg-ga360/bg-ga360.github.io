@@ -86,3 +86,11 @@ dialog{border:0;padding:0;color:var(--ink)}dialog::backdrop{background:rgba(31,2
 .zoom{background:none;width:100vw;height:100vh;max-width:none;max-height:none}.zoom[open]{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px;padding:8px}
 .zoom img{max-width:100%;max-height:calc(100vh - 72px);object-fit:contain}.zoom .btn{width:auto;margin:0}
 @media (min-width:760px){.rows{grid-template-columns:1fr 1fr}.acts{grid-template-columns:repeat(4,1fr)}.seg.four{grid-template-columns:repeat(4,1fr)}}
+/* ---------- v1.6 สถานที่ลำดับชั้น ---------- */
+.sublv{margin-top:8px}
+.tree{margin-top:4px}
+.tn{display:flex;align-items:center;gap:4px}
+.tg{flex:none;width:36px;height:36px;border:0;border-radius:6px;background:transparent;color:var(--ink);font:inherit;font-size:15px;cursor:pointer}
+button.tg{background:var(--soft)}
+.tn .ck{flex:1;min-width:0;margin:2px 0;justify-content:space-between;overflow-wrap:anywhere}
+select:disabled,input:disabled{opacity:.55}
