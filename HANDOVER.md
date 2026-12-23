@@ -1,4 +1,4 @@
-# GA360 — เอกสารส่งต่อ (ณ v1.13)
+# GA360 — เอกสารส่งต่อ (ณ v1.14)
 
 เว็บแอป (PWA) ติดตามงานของฝ่าย General Affairs · https://bg-ga360.github.io · Firebase project `bg-ga360` (Spark, Firestore ที่ asia-southeast3)
 
