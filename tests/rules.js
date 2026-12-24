@@ -39,7 +39,7 @@ export function allowed(root,op,path,ctx){
     case"+":return E(e.l)+E(e.r);
     case"[:]":{const o=E(e.e),x=E(e.x),y=E(e.y);if(!Array.isArray(o)||x>y||y>o.length)err("range");return o.slice(x,y)}
     case"path":return e.a.map(E).slice(3).join("/");
-    case"m":{const o=E(e.e),a=e.a.map(E);if(o==null)err("null."+e.n);switch(e.n){case"size":return typeof o==="string"||Array.isArray(o)?o.length:o._n;case"matches":return new RegExp("^(?:"+a[0]+")$").test(o);case"lower":return o.toLowerCase();case"split":return o.split(a[0]);case"keys":return Object.keys(o);case"hasOnly":return o.every(x=>a[0].some(y=>eq(x,y)));case"affectedKeys":return o._d;case"diff":return{_d:[...new Set([...Object.keys(o),...Object.keys(a[0])])].filter(k=>!eq(o[k],a[0][k]))}}err("method "+e.n)}
+    case"m":{const o=E(e.e),a=e.a.map(E);if(o==null)err("null."+e.n);switch(e.n){case"size":return typeof o==="string"||Array.isArray(o)?o.length:o._n;case"matches":return new RegExp("^(?:"+a[0]+")$").test(o);case"lower":return o.toLowerCase();case"split":return o.split(a[0]);case"keys":return Object.keys(o);case"hasOnly":return o.every(x=>a[0].some(y=>eq(x,y)));case"hasAny":return o.some(x=>a[0].some(y=>eq(x,y)));case"affectedKeys":return o._d;case"diff":return{_d:[...new Set([...Object.keys(o),...Object.keys(a[0])])].filter(k=>!eq(o[k],a[0][k]))}}err("method "+e.n)}
     case"call":{if(e.n==="get"||e.n==="getAfter"||e.n==="exists"){const d=(e.n==="getAfter"?ctx.after:ctx.before)[E(e.a[0])];if(e.n==="exists")return!!d;if(!d)err("no doc "+E(e.a[0]));return{data:d}}
       const f=env.f[e.n]||err("fn "+e.n);const v={...f.env.v};f.a.forEach((n,i)=>v[n]=E(e.a[i]));return ev(f.e,{v,f:f.env.f})}}
     err("k "+e.k)};

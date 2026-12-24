@@ -306,5 +306,37 @@ try:
     g.click("#scp"); g.wait_for_timeout(200); link=g.evaluate("navigator.clipboard.readText()"); ck("คัดลอกลิงก์แอป",link=="https://bg-ga360.github.io/?openExternalBrowser=1")
     g.evaluate("scrollTo(0,0)"); g.wait_for_timeout(100); g.screenshot(path="qr.png")
     import cv2; ck("QR สแกนได้ตรงลิงก์",cv2.QRCodeDetector().detectAndDecode(cv2.imread("qr.png"))[0]==link)
+    # ---------- v1.28 สิทธิ์รายคนตามสถานที่ ----------
+    login("boss"); D=lambda k: g.evaluate("k=>__fs.load()[k]",k)
+    def mk(n,l,to=""):
+        mk.n+=1; i=f"scope{mk.n}"; g.evaluate("""async([i,n,l,to])=>{const f=__fs,b=f.writeBatch();b.set(f.doc({},'tasks',i),{t:n,d:'',type:'',loc:l,dept:'',to,by:'u_boss',cr:'u_boss',due:'',urg:false,meets:[],lim:false,see:[...new Set(['u_boss',to].filter(Boolean))],st:'new',why:'',open:true,doneAt:0,doneMon:'',at:Date.now(),cm:0,lc:null,ph:[],th:'',up:0,upBy:''});await b.commit()}""",[i,n,l,to]); return i
+    mk.n=0; I={l["name"]:l["id"] for l in db()["locs"]}; fac=I["โรงงาน"]
+    a1=mk("งานในตึก",bd); a2=mk("งานที่แม่",ho); a3=mk("งานโรงงาน",fac); a4=mk("งานโรงงานของช่าง",fac,"u_s2")
+    def user(e): go("#/"); go("#/settings"); g.click("[data-k=users] summary") if not g.is_visible(f"[data-u=u_{e}]") else None; g.click(f"[data-u=u_{e}]"); g.wait_for_selector("#st")
+    def save(): g.click("dialog .pri"); closed()
+    user("s2"); ck("ค่าเริ่มต้นเห็นทุกสถานที่","on" in g.get_attribute("dialog [data-all='1']","class") and "sl" not in D("users/u_s2")); g.click("dialog [data-all='0']"); g.click("dialog .pri"); g.wait_for_timeout(150); ck("เฉพาะที่เลือกต้องเลือกอย่างน้อย 1 ที่","ยังไม่ได้เลือก" in g.inner_text("dialog .msg"))
+    g.click(f"dialog [data-op='{ho}']"); g.select_option(f"[data-s='{br}']","1"); g.click(f"dialog [data-op='{br}']"); ck("ลูกได้ตามแม่",g.input_value(f"[data-s='{bd}']")=="1" and g.locator(f"[data-s='{bd}'] option").count()==2)
+    g.locator("#sc").scroll_into_view_if_needed(); g.screenshot(path="s28.png"); save(); u=D("users/u_s2"); ck("บันทึกสิทธิ์ดูและกางลูกหลาน",u["pick"]=={br:"v"} and br in u["sl"] and bd in u["sl"] and room in u["sl"] and ho not in u["sl"] and u["el"]==[])
+    g.wait_for_selector("[data-u=u_s2]"); ck("รายชื่อบอกสิทธิ์","สาขา ก" in g.inner_text("#us"))
+    login("s2"); go("#/"); g.wait_for_timeout(200); t=g.inner_text("#list"); ck("เห็นเฉพาะที่เลือก + งานตัวเอง","งานในตึก" in t and "งานโรงงานของช่าง" in t and "งานที่แม่" not in t and t.count("งานโรงงาน")==1)
+    read="async i=>{try{await __fs.getDoc(__fs.doc({},'tasks',i));return true}catch{return false}}"
+    ck("ฐานข้อมูลกันอ่านนอกพื้นที่",g.evaluate(read,a1) and g.evaluate(read,a4) and not g.evaluate(read,a2) and not g.evaluate(read,a3))
+    ck("อ่านทั้งหมดไม่ได้",g.evaluate("async()=>{const f=__fs;try{await f.getDocs(f.query(f.collection({},'tasks'),f.where('lim','==',false)));return false}catch{return true}}"))
+    go("#/t/"+a1); g.wait_for_selector("article"); ck("ดูอย่างเดียวแก้ไม่ได้",not g.is_visible("[data-s=done]") and not g.is_visible("a[href^='#/edit']"))
+    go("#/settings"); ck("เห็นสิทธิ์ตัวเองในตั้งค่า","เห็นเฉพาะ" in g.inner_text("#view")); g.screenshot(path="s29.png")
+    go("#/new"); g.wait_for_selector("#loc"); ck("สร้างงานเลือกได้เฉพาะพื้นที่",g.eval_on_selector_all("#loc option","e=>e.map(x=>x.value).filter(Boolean)")==[ho])
+    g.fill("#t","งานจากช่างสอง"); g.select_option("#loc",ho); g.click("form .pri"); g.wait_for_timeout(200); ck("แม่ที่ไม่มีสิทธิ์สร้างไม่ได้","เลือกสถานที่ย่อยต่อ" in g.inner_text(".msg"))
+    g.select_option("#loc1",br); g.click("form .pri"); g.wait_for_selector("article"); ck("สร้างในพื้นที่ได้","งานจากช่างสอง" in g.inner_text("article"))
+    up="async([i,o])=>{try{await __fs.updateDoc(__fs.doc({},'tasks',i),o);return true}catch{return false}}"
+    ck("โจมตีแก้งานที่ดูได้อย่างเดียวไม่ได้",not g.evaluate(up,[a1,{"t":"x"}])); ck("เพิ่มสิทธิ์ให้ตัวเองไม่ได้",not g.evaluate("async()=>{try{await __fs.updateDoc(__fs.doc({},'users','u_s2'),{el:['x'],sl:['x']});return true}catch{return false}}"))
+    login("boss"); user("s2"); g.click(f"dialog [data-op='{br}']") if not g.is_visible(f"[data-s='{bd}']") else None; g.select_option(f"[data-s='{bd}']","2"); save(); ck("ลูกสูงกว่าแม่",D("users/u_s2")["pick"]=={br:"v",bd:"e"} and br not in D("users/u_s2")["el"] and room in D("users/u_s2")["el"])
+    login("s2"); go("#/edit/"+a1); g.wait_for_selector("form"); g.fill("#t","งานในตึก แก้แล้ว"); g.select_option("#to","u_s3"); g.click("form .pri"); g.wait_for_selector("article"); ck("แก้และมอบงานของคนอื่นได้",D("tasks/"+a1)["to"]=="u_s3" and D("tasks/"+a1)["dept"]==dep["PM"])
+    g.click("[data-s=doing]"); g.wait_for_timeout(200); g.fill("#cx","รับทราบ"); g.click("#cf button"); g.wait_for_timeout(200); ck("เปลี่ยนสถานะและเขียนความเห็นได้",D("tasks/"+a1)["st"]=="doing" and D("tasks/"+a1)["cm"]==1)
+    ck("ลบไม่ได้",not g.evaluate(up,[a1,{"delAt":1,"delBy":"u_s2"}]) and not g.is_visible("[aria-label*='ลบงาน']")); ck("ย้ายงานออกนอกพื้นที่ไม่ได้",not g.evaluate(up,[a1,{"loc":fac}]))
+    login("boss"); go("#/settings"); g.click("[data-k=locs] summary") if not g.is_visible("[data-ed='locs|']") else None; nr=add(bd,"ห้องใหม่",5); ck("ที่เพิ่มใหม่ได้สิทธิ์ตามแม่",nr in D("users/u_s2")["sl"] and nr in D("users/u_s2")["el"])
+    g.click(f"[data-ed='locs|{nr}']"); g.select_option("#xa",fac); g.click("dialog .pri"); closed(); ck("ย้ายออกแล้วสิทธิ์หาย",nr not in D("users/u_s2")["sl"] and nr not in D("users/u_s2")["el"])
+    user("ex"); g.select_option(f"[data-s='{fac}']","2"); save(); ck("เห็นทุกที่ + แก้บางที่","sl" not in D("users/u_ex") and fac in D("users/u_ex")["el"])
+    login("ex"); go("#/t/"+a3); g.wait_for_selector("article"); ck("ผู้บริหารแก้ได้เฉพาะที่ให้",g.is_visible("[data-s=done]")); go("#/t/"+a2); g.wait_for_timeout(300); ck("ที่อื่นยังดูอย่างเดียว",not g.is_visible("[data-s=done]") and g.is_visible("#cx"))
+    login("boss"); user("s2"); g.click("dialog [data-all='1']"); save(); login("s2"); go("#/"); g.wait_for_timeout(200); ck("กลับเป็นเห็นทุกสถานที่","sl" not in D("users/u_s2") and "งานที่แม่" in g.inner_text("#list"))
     print("errs",errs); b.close()
 finally: srv.kill()

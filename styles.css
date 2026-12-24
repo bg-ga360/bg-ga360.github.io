@@ -139,3 +139,5 @@ select:disabled,input:disabled{opacity:.55}
 .qr{display:block;width:100%;max-width:260px;margin:0 auto;fill:#000;border-radius:6px}
 .share>p:not(.note){margin:8px 0 0;text-align:center}
 .share .note{margin-top:12px}
+/* ---------- v1.28 สิทธิ์รายคน ---------- */
+.sc{padding:4px 0}.sc .rt{overflow-wrap:anywhere}.sc .dd{flex:none;width:148px}

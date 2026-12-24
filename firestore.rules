@@ -1,5 +1,5 @@
 rules_version = '2';
-// GA360 v1.25 — คัดลอกไปวางใน Firebase Console > Firestore > Rules แล้วกด Publish
+// GA360 v1.28 — คัดลอกไปวางใน Firebase Console > Firestore > Rules แล้วกด Publish
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -11,14 +11,19 @@ service cloud.firestore {
     function isAdmin() { return ok() && me().role == 'admin'; }
     function isMember() { return ok() && me().role in ['admin', 'head', 'exec', 'staff']; }
 
+    // ---------- สิทธิ์รายคนตามสถานที่ (v1.28) ----------
+    // users.sl = สถานที่ที่เห็น (ไม่มีช่องนี้ = เห็นทุกที่) · users.el = สถานที่ที่แก้ได้ทุกงาน
+    function seeLoc(l) { return !('sl' in me()) || l in me().sl; }
+    function fullLoc(l) { return 'el' in me() && l in me().el; }
+
     // ---------- สิทธิ์ต่องาน ----------
     function canRead(d) {
       return ok() && (me().role == 'admin'
-        || (d.lim == false && me().role in ['head', 'exec', 'staff'])
+        || (d.lim == false && me().role in ['head', 'exec', 'staff'] && seeLoc(d.loc))
         || (uid() in d.see && me().role in ['head', 'exec', 'staff']));
     }
     function canEdit(d) {
-      return canRead(d) && (me().role == 'admin'
+      return canRead(d) && (me().role == 'admin' || fullLoc(d.loc)
         || (me().role == 'head' && (uid() in [d.by, d.to, d.cr] || d.to == ''))
         || (me().role == 'staff' && (d.to == uid() || (d.cr == uid() && d.to == ''))));
     }
@@ -51,12 +56,14 @@ service cloud.firestore {
     match /tasks/{id} {
       allow read: if canRead(resource.data);
       allow create: if isMember() && me().role != 'exec' && request.resource.data.cr == uid()
-        && okTask(request.resource.data)
+        && okTask(request.resource.data) && (me().role == 'admin' || seeLoc(request.resource.data.loc))
         && (me().role != 'staff' || (request.resource.data.by == uid()
             && request.resource.data.to in [uid(), ''] && request.resource.data.dept == me().dept));
       allow update: if (canEdit(resource.data) && okTask(request.resource.data)
             && request.resource.data.cr == resource.data.cr && request.resource.data.at == resource.data.at
-            && (me().role != 'staff' || staffUpdate(resource.data, request.resource.data)))
+            && (me().role == 'admin' || ((request.resource.data.loc == resource.data.loc || seeLoc(request.resource.data.loc))
+              && !changed().hasAny(['delAt', 'delBy'])))
+            && (me().role != 'staff' || fullLoc(resource.data.loc) || staffUpdate(resource.data, request.resource.data)))
         || (canComment(resource.data) && changed().hasOnly(['cm', 'lc']));
       allow delete: if isAdmin();
 

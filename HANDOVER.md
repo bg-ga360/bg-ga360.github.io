@@ -1,17 +1,17 @@
-# GA360 — เอกสารส่งต่อ (ณ v1.27)
+# GA360 — เอกสารส่งต่อ (ณ v1.28)
 
 เว็บแอป (PWA) ติดตามงานของฝ่าย General Affairs · https://bg-ga360.github.io · Firebase project `bg-ga360` (Spark, Firestore ที่ asia-southeast3)
 
 ## ไฟล์
 - `app.js` แอปทั้งหมด · `styles.css` · `index.html` · `sw.js` · `version.json`
-- `firestore.rules` กฎสิทธิ์ (ฉบับ v1.25 ต้อง Publish ก่อน push แอป v1.25)
+- `firestore.rules` กฎสิทธิ์ (ฉบับ v1.28 ต้อง Publish ก่อน push แอป v1.28)
 - `vendor/heic-to-1.6.7.js` ตัวแปลง HEIC (LGPL-3.0, 3.2 MB) `openPic()` โหลดเฉพาะเมื่อเบราว์เซอร์เปิดรูปเองไม่ได้ · v1.26 แก้อาการ "เปิดรูปนี้ไม่ได้" บน Android ยังไม่ยืนยันว่ารูปต้นเหตุเป็นชนิดใด
 - `tests/` ทดสอบด้วย Playwright กับ Firebase จำลองที่บังคับใช้ `firestore.rules` จริง (`rules.js` คือตัวตีความ rules, `fs.js` คือ Firestore จำลอง) · ต้องมี python playwright + chromium + pillow + pillow-heif + opencv
 
 - สิทธิ์ดู (v1.7): งานที่ไม่จำกัด (`lim:false`) สมาชิกทุกบทบาทเห็นหมด รวม Staff ข้ามแผนก (เจ้าของเลือก "ตอนนี้") · สิทธิ์แก้เหมือนเดิม · แก้ rules เมื่อไรต้อง Publish ก่อน push แอป
 
 ## ข้อมูล (Firestore) เวลาเป็น ms
-- `users/{uid}` = `{name,email,role,dept,at}` · role: admin / head / exec / staff / pending / off · dept เป็น id ของแผนกหรือของส่วน
+- `users/{uid}` = `{name,email,role,dept,at,pick?,sl?,el?}` · role: admin / head / exec / staff / pending / off · dept เป็น id ของแผนกหรือของส่วน
 - `meta/people` = `{m:{uid:{n,r,d}}}` รายชื่อย่อที่ทุกคนอ่านครั้งเดียว ต้องเขียนคู่กับ `users` เสมอ
 - `meta/config` = `{locs[],secs[],depts[],types[],meets[],domains[],lim{}}` (`types` = ประเภทงาน ถ้ายังไม่มีในฐานข้อมูลใช้ `TYPES` ในแอป) · รายการ = `{id,name,hide?}` แผนกมี `sec` · `lim[id]` = uid ที่เห็นงานของสถานที่/แผนกนั้น
 - ลบประเภทงาน (v1.24, ผู้ดูแล) = ติดป้าย `del:true` + `hide:true` บนรายการใน `types` ไม่เอาชื่อออก งานเก่าจึงแสดงได้ · เพิ่มชื่อเดิม = เอา id เดิมกลับ · ห้ามกรอง `del` ออกตอนโหลด config
@@ -29,6 +29,13 @@
 - สถานที่พี่น้องเรียงด้วย `localeCompare(..., "en", {numeric:true})` ตอนโหลด config
 - ช่องเลือก (v1.8): เขียน `<select>` ตามปกติ `dropdowns()` ครอบด้วยปุ่ม+รายการใต้ช่องให้เองผ่าน MutationObserver ค่าและ `change` ยังอยู่ที่ `<select>` · เปลี่ยนค่าด้วยโค้ดต้องเรียก `syncDrop()`
 - แถบล่างของ Android และไอคอนใช้สีจาก manifest ตอนติดตั้ง เปลี่ยนสีแล้วต้องติดตั้งใหม่ · v1.11 ปรับ manifest และไอคอน (RGBA ไม่มี `?v=`) ให้เหมือน ToyDex เพราะ Android บางเครื่องกด Install แล้วไอคอนไม่ขึ้น ยังไม่ยืนยันสาเหตุ
+
+## สิทธิ์รายคนตามสถานที่ (v1.28)
+- `users.pick` = `{locId:"v"|"e"}` ที่ผู้ดูแลตั้ง (เก็บเฉพาะตัวบนสุด) · `sl` = id ที่เห็น กางลูกหลานแล้ว (**ไม่มี field = เห็นทุกที่**) · `el` = id ที่แก้ได้ทุกงาน · คำนวณด้วย `scopeOf()` ห้ามเขียน `sl/el` เอง
+- เปลี่ยน `locs` ต้องผ่าน `saveCfg()` ซึ่งกาง `sl/el` ของทุกคนใหม่ใน batch เดียวกัน (rules ไล่ตัวแม่เองไม่ได้)
+- rules: `seeLoc` `fullLoc` · งานที่ `see` มีชื่อเรา (สร้าง/สั่ง/รับผิดชอบ หรืออยู่ในรายชื่อ `lim`) เห็นเสมอ · `el` แก้งานคนอื่นได้ทุกบทบาท รวมผู้บริหาร · `delAt/delBy` เขียนได้เฉพาะผู้ดูแล
+- query ของคนที่มี `sl` = งานที่ `see` มีตัวเอง + `loc in` ชุดละ 30 · ตรวจกับ Firestore emulator แล้วว่า rules ยอม · ยังไม่ได้ลองกับฐานข้อมูลจริง (emulator ไม่ตรวจ index)
+- รายชื่อสถานที่และคนใน `meta/*` ยังอ่านได้ทุกบทบาท แอปซ่อนให้เท่านั้น (`shownLocs`)
 
 ## แจ้งเตือน (v1.18)
 - กระดิ่งบนหัวแอป → `#/noti` · คำนวณจากงานค้างที่ฟังอยู่ (`t.to` = ฉัน): มอบหมาย (`asAt/asBy` ตั้งใน `renderForm` เมื่อผู้รับผิดชอบเปลี่ยน งานเก่าไม่มี field = ไม่เตือน) และความเห็นล่าสุด (`lc`) · นับงานละไม่เกิน 2 เรื่อง
