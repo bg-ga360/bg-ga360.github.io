@@ -9,9 +9,10 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 
-const APP_VERSION = "1.17";
+const APP_VERSION = "1.18";
 // บันทึกเวอร์ชันสำหรับผู้พัฒนา ไม่แสดงในแอป
 const CHANGELOG = [
+  ["1.18", "กระดิ่งแจ้งเตือนบนหัวแอป เมื่อมีคนมอบหมายงานให้ หรือมีความเห็นใหม่ในงานที่รับผิดชอบ"],
   ["1.17", "ปุ่มตัวกรองเป็นรูปกรวย ติดสีเมื่อกรองอยู่"],
   ["1.16", "ปุ่มตัวกรองอยู่บรรทัดเดียวกับช่องค้นหา มีไอคอนกรวยเมื่อกรองอยู่ สีบอกชั้นที่กำลังเลือก และปุ่มปิดถอยทีละชั้น"],
   ["1.15", "ตั้งค่าสถานที่ย่อและเปิดตามลำดับชั้นได้ · หน้าแรกมีปุ่มเลือกตาม Area และรวมตัวกรองไว้ในปุ่มตัวกรอง · เลือกรูปแบบวันที่ ไทย พ.ศ. หรืออังกฤษ ค.ศ. ได้ · คู่มือไม่แสดงประวัติเวอร์ชัน"],
@@ -38,6 +39,7 @@ const HELP = [
     <li>กลับมาที่แอป กด <b>ยืนยันแล้ว ตรวจอีกครั้ง</b> แล้วรอผู้ดูแลอนุมัติ</li></ol>
     <p>ถ้าลิงก์บอกว่าหมดอายุหรือใช้แล้ว ให้ลองกดตรวจอีกครั้งก่อน ถ้ายังไม่ผ่านค่อยส่งอีเมลใหม่ · คนไม่มีอีเมลบริษัทให้แจ้งผู้ดูแลใส่อีเมลส่วนตัวในรายชื่อก่อน</p>`],
   ["ชื่อผู้ใช้และเวอร์ชัน", `<ul><li>ชื่อของคุณอยู่แถบด้านบน แตะเพื่อไปหน้าตั้งค่า</li><li>วันที่วันนี้อยู่ใต้ชื่อแอป</li><li><b>รูปแบบวันที่:</b> หน้าตั้งค่า เลือก <b>ภาษาไทย พ.ศ.</b> (23 ธ.ค. 2569) หรือ <b>ภาษาอังกฤษ ค.ศ.</b> (23 Dec 2026) มีผลทุกหน้า ข้อความที่แชร์ และไฟล์ Export · จำแยกแต่ละเครื่อง · หน้าปฏิทินที่เด้งตอนเลือกวันใช้ภาษาตามมือถือ</li><li>เปิดคู่มือได้ที่ ตั้งค่า → คู่มือการใช้งาน</li><li>หน้าตั้งค่า กด <b>ตรวจเวอร์ชัน</b> ถ้ามีเวอร์ชันใหม่ กดปุ่มเดิมอีกครั้งเพื่ออัปเดต</li></ul>`],
+  ["แจ้งเตือน 🔔", `<ul><li>กระดิ่งอยู่หลังชื่อคุณบนแถบด้านบน <b>ตัวเลข</b> = เรื่องที่ยังไม่ได้อ่าน</li><li>เตือนเมื่อ <b>มีคนมอบหมายงานให้</b> หรือ <b>มีคนเขียนความเห็น</b> ในงานที่คุณรับผิดชอบ (สิ่งที่คุณทำเองไม่เตือน)</li><li>แตะกระดิ่ง แล้วแตะรายการเพื่อเปิดงาน ถ้าเป็นความเห็น จอจะเลื่อนไปที่ความเห็นให้ และความเห็นใหม่จะมีพื้นสีฟ้า</li><li>เปิดงานแล้วถือว่าอ่านแล้ว · จำแยกแต่ละเครื่อง</li><li>ตัวเลขขึ้นเมื่อเปิดแอปอยู่หรือเปิดเข้ามา <b>ยังไม่เด้งเตือนบนหน้าจอมือถือตอนปิดแอป</b> · นับเฉพาะงานที่ยังไม่เสร็จ</li></ul>`],
   ["เปิดข้อมูลไม่ได้", `<p>กด <b>ลองอีกครั้ง</b> ถ้ายังไม่ได้ให้ออกจากระบบแล้วเข้าใหม่</p>`],
   ["ติดตั้งบนมือถือ", `<ul><li><b>Android:</b> เปิดด้วย Chrome กดจุด 3 จุด → เพิ่มลงในหน้าจอหลัก (บางเครื่องชื่อ Install and create shortcut) → Install ถ้าไอคอนไม่ขึ้น ให้เลือก Create shortcut แทน</li><li><b>iPhone:</b> เปิดด้วย Safari กดปุ่มแชร์ → เพิ่มไปยังหน้าจอโฮม</li></ul><p>ถ้าแอปเปลี่ยนสีแล้ว แต่แถบขอบจอล่างหรือไอคอนยังเป็นสีเดิม ให้ถอนแอปออกแล้วเพิ่มใหม่ ข้อมูลไม่หาย</p>`],
   ["บทบาท", `<ul><li><b>ผู้ดูแล:</b> ทำได้ทุกอย่าง อนุมัติคนเข้า ตั้งค่า และลบงาน</li>
@@ -429,6 +431,38 @@ async function saveStatus(t, st, why = "") {
   await commit(b); S.done = {};
 }
 
+// ---------- แจ้งเตือน ----------
+// อ่านจากงานค้างที่โหลดอยู่แล้ว (ไม่เสียโควต้าอ่านเพิ่ม) · อ่านแล้วหรือยังจำในเครื่อง: ga360.seen.{uid} = {taskId:{a,c}}
+const NOTI_FROM = Date.UTC(2026, 11, 24); // ก่อนหน้านี้ยังไม่มีระบบแจ้งเตือน ไม่นับย้อนหลัง
+function seenMap() { try { return JSON.parse(localStorage.getItem("ga360.seen." + uid())) || {}; } catch { return {}; } }
+function markSeen(t) {
+  const m = seenMap(), o = m[t.id] || {}, a = t.asAt || 0, c = t.lc?.at || 0;
+  if ((o.a || 0) >= a && (o.c || 0) >= c) return;
+  m[t.id] = { a, c };
+  try { localStorage.setItem("ga360.seen." + uid(), JSON.stringify(m)); } catch {}
+}
+function notis() {
+  const seen = seenMap(), out = [];
+  openTasks().filter((t) => t.to === uid()).forEach((t) => {
+    const s = seen[t.id] || {};
+    if (t.asAt > NOTI_FROM && t.asBy !== uid()) out.push({ t, k: "a", at: t.asAt, by: t.asBy, read: s.a >= t.asAt });
+    if (t.lc?.at > NOTI_FROM && t.lc.by !== uid()) out.push({ t, k: "c", at: t.lc.at, by: t.lc.by, read: s.c >= t.lc.at });
+  });
+  return out.sort((a, b) => b.at - a.at);
+}
+function drawBell() {
+  const n = notis().filter((x) => !x.read).length;
+  $("#nn").textContent = n ? (n > 99 ? "99+" : n) : "";
+  $("#bell").setAttribute("aria-label", n ? `แจ้งเตือน ยังไม่อ่าน ${n}` : "แจ้งเตือน");
+}
+function renderNoti() {
+  const L = notis();
+  view.innerHTML = `<h2>แจ้งเตือน</h2><div class="rows">${L.length ? L.map(({ t, k, at, by, read }) => `<a class="row nt${read ? " read" : ""}" href="#/t/${t.id}"${k === "c" ? ` data-j="${t.id}"` : ""}><span class="th">${k === "c" ? "💬" : "📌"}</span><span class="rt">
+    <span class="sub">${read ? "" : `<b class="bd urg">ใหม่</b> `}${esc(who(by))} ${k === "c" ? "แสดงความเห็น" : "มอบหมายงานให้คุณ"} · ${fTime(at)}</span><span class="tt">${esc(t.t)}</span>
+    ${k === "c" ? `<span class="sub cl">${esc(t.lc.x)}</span>` : ""}</span></a>`).join("") : `<p class="muted center">ยังไม่มีแจ้งเตือน</p>`}</div>`;
+  view.querySelectorAll("[data-j]").forEach((a) => a.onclick = () => { S.jump = a.dataset.j; });
+}
+
 // ---------- หน้าแอป ----------
 const badge = (t) => `${t.urg && t.open ? `<b class="bd urg">ด่วน</b>` : ""}${late(t) ? `<b class="bd urg">เลยกำหนด</b>` : ""}<b class="bd ${t.st}">${ST[t.st]}</b>${t.lim ? `<b class="bd">🔒</b>` : ""}`;
 function rowHtml(t, showLoc) {
@@ -589,7 +623,8 @@ let cur = null; // { id, t, cs, un }
 function closeTask() { cur?.un.forEach((f) => f()); cur = null; }
 function openTask(id) {
   if (cur?.id === id) return drawTask();
-  closeTask(); cur = { id, t: undefined, cs: [], un: [] };
+  closeTask(); cur = { id, t: undefined, cs: [], un: [], jump: S.jump === id, from: Math.max(seenMap()[id]?.c || 0, NOTI_FROM) };
+  S.jump = null;
   view.innerHTML = `<p class="center muted">กำลังโหลด…</p>`;
   const c = cur;
   c.un.push(onSnapshot(D("tasks", id), (s) => {
@@ -618,8 +653,11 @@ function drawTask() {
     ${ph("b", "รูปก่อน")}${ph("a", "รูปหลัง")}
     <div class="acts">${t.lim ? "" : `<button class="btn" id="ln">แชร์ไป LINE</button><button class="btn" id="cp">คัดลอกข้อความ</button>`}${canFull(t) ? `<a class="btn" href="#/edit/${t.id}">แก้ไขงาน</a>` : ""}${isAdmin() ? `<button class="btn bad" id="rm">ลบงาน</button>` : ""}</div></article>
     <section class="card"><h3 class="top">ความเห็นและประวัติ</h3>${canComment(t) ? `<form id="cf"><label for="cx">เพิ่มความเห็น</label><textarea id="cx" maxlength="2000" required></textarea><button class="btn pri">ส่งความเห็น</button></form>` : ""}
-    <ul class="tl">${cur.cs.map((c) => `<li class="${c.k}"><span class="sub">${esc(who(c.by))} · ${fTime(c.at)}</span><br><span class="pre">${esc(c.k === "s" ? logText(c.x) : c.x)}</span></li>`).join("")}</ul></section>`;
+    <ul class="tl">${cur.cs.map((c) => `<li class="${c.k}${c.k === "c" && t.to === uid() && c.by !== uid() && c.at > cur.from ? " new" : ""}"><span class="sub">${esc(who(c.by))} · ${fTime(c.at)}</span><br><span class="pre">${esc(c.k === "s" ? logText(c.x) : c.x)}</span></li>`).join("")}</ul></section>`;
   if ($("#cx")) { $("#cx").value = old; if (foc) $("#cx").focus(); }
+  if (!document.hidden) { markSeen(t); drawBell(); }
+  // มาจากแจ้งเตือนความเห็น: รอให้ความเห็นล่าสุดโหลดก่อนแล้วเลื่อนไปหา
+  if (cur.jump && cur.cs.some((c) => c.k === "c" && c.at >= (t.lc?.at || 0))) { cur.jump = false; view.querySelector(".tl .c")?.scrollIntoView({ block: "center" }); }
   view.querySelectorAll("[data-ph]").forEach(async (b) => {
     try { const u = await photoUrl(t.id, b.dataset.ph); b.innerHTML = `<img src="${u}" alt="">`; b.onclick = () => zoom(u); } catch { b.textContent = "โหลดไม่ได้"; }
   });
@@ -726,6 +764,7 @@ async function renderForm(id) {
     if (id && !staff && !t.to && n.to && n.by === t.by && S.ppl[t.by]?.r === "staff") n.by = uid();
     n.dept = staff ? S.me.dept : n.to ? (S.ppl[n.to]?.d || "") : (t.dept || S.me.dept || "");
     Object.assign(n, audience(n), { up: now, upBy: uid() });
+    if (n.to && (!id || n.to !== t.to)) Object.assign(n, { asAt: now, asBy: uid() });
     const b = writeBatch(db), nid = id || newId();
     if (id) {
       const ch = [];
@@ -971,7 +1010,8 @@ const loading = () => {
 };
 function nav(h) {
   const on = !!user?.emailVerified && !!ROLES[S.me?.role];
-  $("#nav").hidden = !on; $("#me").hidden = !on; if (!on) return;
+  $("#nav").hidden = !on; $("#me").hidden = !on; $("#bell").hidden = !on; if (!on) return;
+  drawBell();
   $("#me").textContent = S.me.name;
   document.body.classList.toggle("noadd", S.me.role === "exec");
   $("#nav").querySelectorAll("a").forEach((a) => { const c = a.getAttribute("href") === h || (a.dataset.home && h.startsWith("#/t/")); a.classList.toggle("on", !!c); c ? a.setAttribute("aria-current", "page") : a.removeAttribute("aria-current"); });
@@ -993,7 +1033,7 @@ function route() {
   if (h.startsWith("#/t/")) return openTask(h.slice(4));
   if (h.startsWith("#/edit/")) return renderForm(h.slice(7));
   if (h === "#/new" && S.me.role !== "exec") return renderForm();
-  return ({ "#/mine": renderMine, "#/meet": renderMeet, "#/settings": renderSettings }[h] || renderList)();
+  return ({ "#/mine": renderMine, "#/meet": renderMeet, "#/settings": renderSettings, "#/noti": renderNoti }[h] || renderList)();
 }
 // ข้อมูลเปลี่ยน: วาดใหม่เฉพาะหน้าที่ไม่ได้กำลังพิมพ์
 let softT, drawn = "";

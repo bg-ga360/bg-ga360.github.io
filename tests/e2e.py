@@ -79,6 +79,17 @@ try:
     login("hb")
     for a in ("role","status","read2","cfg","del","users"): ck("หัวหน้า โจมตี "+a,g.evaluate(A,[a,T,T2,dep["PM"],loc["บ้านลับ"]]))
     # removing the limit syncs tasks
+    # ---------- v1.18 แจ้งเตือน ----------
+    nn=lambda: g.inner_text("#nn")
+    login("s3"); ck("มอบหมายงานขึ้นตัวเลข",int(nn() or 0)>=1); g.click("#bell"); g.wait_for_selector("h2:has-text('แจ้งเตือน')"); ck("รายการบอกว่าใครมอบหมาย","มอบหมายงานให้คุณ" in g.inner_text("#view"))
+    n0=int(nn()); g.screenshot(path="s20.png")
+    g.click("#view .row >> text=แทนผู้บริหาร"); g.wait_for_selector("article"); g.wait_for_timeout(200); ck("เปิดงานแล้วตัวเลขลด",int(nn() or 0)==n0-1); T9=g.evaluate("location.hash").split("/")[-1]
+    login("ex"); ck("ไม่ใช่งานของตัวเองไม่เตือน",nn()=="")
+    go("#/t/"+T9); g.wait_for_selector("#cx")
+    for i in range(12): g.fill("#cx",f"ความเห็นที่ {i}"); g.click("#cf button"); g.wait_for_timeout(120)
+    login("s3"); ck("ความเห็นใหม่ขึ้นตัวเลข",int(nn())==n0); g.set_viewport_size({"width":390,"height":520}); g.click("#bell"); g.wait_for_selector("[data-j]"); g.click(f"[data-j='{T9}']"); g.wait_for_selector(".tl li.new"); g.wait_for_timeout(300)
+    ck("เลื่อนไปที่ความเห็น",g.evaluate("(()=>{const r=document.querySelector('.tl .c').getBoundingClientRect();return scrollY>0&&r.top>0&&r.bottom<innerHeight})()") and "ความเห็นที่ 11" in g.inner_text(".tl .c >> nth=0")); g.screenshot(path="s21.png")
+    ck("อ่านแล้วตัวเลขลด",int(nn() or 0)==n0-1); g.set_viewport_size({"width":390,"height":844})
     login("boss"); go("#/settings"); g.click("[data-k=locs] summary"); g.click(f"[data-ed='locs|{loc['บ้านลับ']}']"); g.uncheck("dialog [name=lim]"); g.click("dialog .pri"); g.wait_for_selector("dialog",state="detached"); ck("ยกเลิกจำกัดแล้วงานเดิมเปลี่ยนตาม",g.evaluate(f"__fs.load()['tasks/{T2}'].lim")==False)
     g.wait_for_timeout(300)
     for n in ("อาคาร 10","อาคาร 2","คลังสินค้า"):

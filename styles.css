@@ -15,6 +15,11 @@ p{margin:0 0 12px}
 .brand>span{line-height:1.25}.branddate{display:block;font-size:12px;font-weight:500}
 .uname{margin-left:auto;padding-left:10px;min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;color:#fff;font-size:14px;font-weight:600}
 .brand{flex:none}
+.bell{flex:none;position:relative;display:grid;place-items:center;width:40px;height:40px;margin:-4px -8px -4px 4px;font-size:18px}
+.bell b{position:absolute;top:2px;right:0;min-width:18px;padding:0 4px;border:1px solid #fff;border-radius:10px;background:var(--bad);color:#fff;font-size:12px;line-height:16px;text-align:center}
+.bell b:empty{display:none}
+.row.nt.read{opacity:.6}
+.tl li.new{background:var(--soft)}
 main{max-width:900px;margin:0 auto;padding:16px 12px 48px}
 .card{background:var(--card);border-radius:10px;padding:16px;margin:0 auto 12px;box-shadow:0 1px 3px rgba(60,40,20,.08)}
 .auth{max-width:400px}
