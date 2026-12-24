@@ -262,5 +262,9 @@ try:
     g.route("**/version.json*", lambda r: r.fulfill(body='{"v":"9.9"}')); g.click("#chk"); g.wait_for_timeout(300); ck("พบเวอร์ชันใหม่","9.9" in g.inner_text("#chk")); g.screenshot(path="s14.png")
     cdp=g.context.new_cdp_session(g); m=json.loads(cdp.send("Page.getAppManifest")["data"])
     ck("ติดตั้งเป็นแอปได้",cdp.send("Page.getInstallabilityErrors")["installabilityErrors"]==[] and m["short_name"]=="GA360" and all("?" not in i["src"] for i in m["icons"]))
+    # ---------- v1.20 แถบล่าง: สร้างงานซ้ายสุด ปุ่มบ้านตรงกลาง ----------
+    go("#/"); order=g.eval_on_selector_all("#nav a","e=>e.map(x=>x.getAttribute('href'))")
+    ck("แถบล่างเรียง สร้าง/งานของฉัน/บ้าน/ประชุม/ตั้งค่า",order==["#/new","#/mine","#/","#/meet","#/settings"])
+    ck("ปุ่มบ้านไม่มีชื่อ",g.inner_text("#nav .homeb").strip()=="🏠"); login("ex"); go("#/"); ck("ผู้บริหารไม่เห็นปุ่มสร้างงาน",not g.is_visible("#nav .newb")); login("boss"); go("#/")
     print("errs",errs); b.close()
 finally: srv.kill()
