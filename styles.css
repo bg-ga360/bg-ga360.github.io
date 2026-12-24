@@ -115,7 +115,7 @@ select:disabled,input:disabled{opacity:.55}
 .ck.ind{padding-left:24px}
 /* ---------- v1.15 ---------- */
 .areas{margin-top:0;margin-bottom:8px}
-.srow{display:flex;gap:8px}.srow input{flex:1;min-width:0}.srow .chip{min-height:40px}
+.srow{display:flex;gap:8px}.srow input{flex:1;min-width:0}.srow .chip{min-height:40px;width:48px;padding:0}.srow .fun{width:18px;height:18px;margin:0;vertical-align:-4px}
 .fun{width:11px;height:11px;margin-left:4px;vertical-align:-1px;fill:var(--pri);visibility:hidden}.fun.act{visibility:visible}.chip.on .fun{fill:#fff}
 .panel .tg[aria-expanded=true]{background:var(--pri);color:#fff}
 .panel .filters{margin-top:4px}
