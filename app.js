@@ -9,9 +9,10 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 
-const APP_VERSION = "1.22";
+const APP_VERSION = "1.23";
 // บันทึกเวอร์ชันสำหรับผู้พัฒนา ไม่แสดงในแอป
 const CHANGELOG = [
+  ["1.23", "ปุ่มบ้านตรงกลางแถบล่างมีวงกลมกรอบสีน้ำเงินล้อม ให้เด่นขึ้น"],
   ["1.22", "ปุ่มบ้านตรงกลางแถบล่างไม่มีพื้นสีน้ำเงินแล้ว เหลือแค่ไอคอนรูปบ้าน"],
   ["1.21", "ย้ายปุ่มแก้ไขและลบจากการ์ดในรายการ ไปอยู่มุมขวาบนของหน้ารายละเอียดงาน"],
   ["1.20", "ปุ่มสร้างงานย้ายไปซ้ายสุดของแถบล่าง ปุ่มตรงกลางเป็นรูปบ้านกลับหน้าหลักได้ ไม่มีชื่อปุ่ม"],
