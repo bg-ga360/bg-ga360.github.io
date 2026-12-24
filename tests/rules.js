@@ -7,11 +7,12 @@ export function compile(src){
   const tern=()=>{const c=or();if(is("?")){p++;const a=tern();ex(":");const b=tern();return{k:"?",c,a,b}}return c};
   const or=()=>{let l=and();while(is("||")){p++;l={k:"||",l,r:and()}}return l};
   const and=()=>{let l=cmp();while(is("&&")){p++;l={k:"&&",l,r:cmp()}}return l};
-  const cmp=()=>{let l=un();while(["==","!=","<","<=",">",">="].includes(pk().o)||isw("in")||isw("is")){const o=pk().o||pk().w;p++;l=o==="is"?{k:"is",l,t:T[p++].w}:{k:"cmp",o,l,r:un()}}return l};
+  const add=()=>{let l=un();while(is("+")){p++;l={k:"+",l,r:un()}}return l};
+  const cmp=()=>{let l=add();while(["==","!=","<","<=",">",">="].includes(pk().o)||isw("in")||isw("is")){const o=pk().o||pk().w;p++;l=o==="is"?{k:"is",l,t:T[p++].w}:{k:"cmp",o,l,r:add()}}return l};
   const un=()=>{if(is("!")){p++;return{k:"!",e:un()}}return post()};
   const path=()=>{const a=[];while(is("/")){p++;if(is("$")){p++;ex("(");a.push(tern());ex(")")}else a.push({k:"v",v:T[p++].w})}return{k:"path",a}};
   const args=()=>{const a=[];ex("(");while(!is(")")){a.push(is("/")?path():tern());if(is(","))p++}ex(")");return a};
-  const post=()=>{let e=prim();for(;;){if(is(".")){p++;const n=T[p++].w;e=is("(")?{k:"m",e,n,a:args()}:{k:".",e,n}}else if(is("[")){p++;const x=tern();ex("]");e={k:"[]",e,x}}else return e}};
+  const post=()=>{let e=prim();for(;;){if(is(".")){p++;const n=T[p++].w;e=is("(")?{k:"m",e,n,a:args()}:{k:".",e,n}}else if(is("[")){p++;const x=tern();if(is(":")){p++;const y=tern();ex("]");e={k:"[:]",e,x,y}}else{ex("]");e={k:"[]",e,x}}}else return e}};
   const prim=()=>{const t=T[p++];if("s"in t)return{k:"v",v:t.s};if("n"in t)return{k:"v",v:t.n};if(t.o==="("){const e=tern();ex(")");return e}if(t.o==="["){const a=[];while(!is("]")){a.push(tern());if(is(","))p++}ex("]");return{k:"l",a}}
     if(t.w){if(t.w==="true"||t.w==="false")return{k:"v",v:t.w==="true"};if(t.w==="null")return{k:"v",v:null};if(is("("))return{k:"call",n:t.w,a:args()};return{k:"id",n:t.w}}throw Error("prim "+JSON.stringify(t))};
   const block=()=>{const b={fn:{},al:[],ma:[]};ex("{");while(!is("}")){
@@ -35,8 +36,10 @@ export function allowed(root,op,path,ctx){
     case"id":return e.n in env.v?env.v[e.n]:err("var "+e.n);
     case".":{const o=E(e.e);if(o==null||!(e.n in Object(o)))err("field "+e.n);return o[e.n]}
     case"[]":{const o=E(e.e),x=E(e.x);if(o==null||!(x in o))err("key "+x);return o[x]}
+    case"+":return E(e.l)+E(e.r);
+    case"[:]":{const o=E(e.e),x=E(e.x),y=E(e.y);if(!Array.isArray(o)||x>y||y>o.length)err("range");return o.slice(x,y)}
     case"path":return e.a.map(E).slice(3).join("/");
-    case"m":{const o=E(e.e),a=e.a.map(E);if(o==null)err("null."+e.n);switch(e.n){case"size":return typeof o==="string"||Array.isArray(o)?o.length:o._n;case"lower":return o.toLowerCase();case"split":return o.split(a[0]);case"keys":return Object.keys(o);case"hasOnly":return o.every(x=>a[0].some(y=>eq(x,y)));case"affectedKeys":return o._d;case"diff":return{_d:[...new Set([...Object.keys(o),...Object.keys(a[0])])].filter(k=>!eq(o[k],a[0][k]))}}err("method "+e.n)}
+    case"m":{const o=E(e.e),a=e.a.map(E);if(o==null)err("null."+e.n);switch(e.n){case"size":return typeof o==="string"||Array.isArray(o)?o.length:o._n;case"matches":return new RegExp("^(?:"+a[0]+")$").test(o);case"lower":return o.toLowerCase();case"split":return o.split(a[0]);case"keys":return Object.keys(o);case"hasOnly":return o.every(x=>a[0].some(y=>eq(x,y)));case"affectedKeys":return o._d;case"diff":return{_d:[...new Set([...Object.keys(o),...Object.keys(a[0])])].filter(k=>!eq(o[k],a[0][k]))}}err("method "+e.n)}
     case"call":{if(e.n==="get"||e.n==="getAfter"||e.n==="exists"){const d=(e.n==="getAfter"?ctx.after:ctx.before)[E(e.a[0])];if(e.n==="exists")return!!d;if(!d)err("no doc "+E(e.a[0]));return{data:d}}
       const f=env.f[e.n]||err("fn "+e.n);const v={...f.env.v};f.a.forEach((n,i)=>v[n]=E(e.a[i]));return ev(f.e,{v,f:f.env.f})}}
     err("k "+e.k)};

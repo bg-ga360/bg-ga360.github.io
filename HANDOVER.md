@@ -1,10 +1,10 @@
-# GA360 — เอกสารส่งต่อ (ณ v1.24)
+# GA360 — เอกสารส่งต่อ (ณ v1.25)
 
 เว็บแอป (PWA) ติดตามงานของฝ่าย General Affairs · https://bg-ga360.github.io · Firebase project `bg-ga360` (Spark, Firestore ที่ asia-southeast3)
 
 ## ไฟล์
 - `app.js` แอปทั้งหมด · `styles.css` · `index.html` · `sw.js` · `version.json`
-- `firestore.rules` กฎสิทธิ์ (เจ้าของ Publish ฉบับ v1.7 แล้ว)
+- `firestore.rules` กฎสิทธิ์ (ฉบับ v1.25 ต้อง Publish ก่อน push แอป v1.25)
 - `tests/` ทดสอบด้วย Playwright กับ Firebase จำลองที่บังคับใช้ `firestore.rules` จริง (`rules.js` คือตัวตีความ rules, `fs.js` คือ Firestore จำลอง) · ต้องมี python playwright + chromium + pillow
 
 - สิทธิ์ดู (v1.7): งานที่ไม่จำกัด (`lim:false`) สมาชิกทุกบทบาทเห็นหมด รวม Staff ข้ามแผนก (เจ้าของเลือก "ตอนนี้") · สิทธิ์แก้เหมือนเดิม · แก้ rules เมื่อไรต้อง Publish ก่อน push แอป
@@ -14,6 +14,7 @@
 - `meta/people` = `{m:{uid:{n,r,d}}}` รายชื่อย่อที่ทุกคนอ่านครั้งเดียว ต้องเขียนคู่กับ `users` เสมอ
 - `meta/config` = `{locs[],secs[],depts[],types[],meets[],domains[],lim{}}` (`types` = ประเภทงาน ถ้ายังไม่มีในฐานข้อมูลใช้ `TYPES` ในแอป) · รายการ = `{id,name,hide?}` แผนกมี `sec` · `lim[id]` = uid ที่เห็นงานของสถานที่/แผนกนั้น
 - ลบประเภทงาน (v1.24, ผู้ดูแล) = ติดป้าย `del:true` + `hide:true` บนรายการใน `types` ไม่เอาชื่อออก งานเก่าจึงแสดงได้ · เพิ่มชื่อเดิม = เอา id เดิมกลับ · ห้ามกรอง `del` ออกตอนโหลด config
+- เพิ่มประเภทงาน (v1.25): สมาชิกทุกบทบาทเพิ่มต่อท้ายได้ครั้งละ 1 รายการด้วย `arrayUnion` (`{id,name}` เท่านั้น) rules `addsType` ห้ามแก้หรือลบของเดิม
 - `invites/{email}` อีเมลส่วนตัวที่ผู้ดูแลอนุญาตให้สมัคร
 - `tasks/{id}` = `t` ชื่อ `d` รายละเอียด `type loc dept urg due` (`type` ว่างหรือไม่มี = ไม่ระบุ) · `cr` คนสร้าง `by` ผู้สั่ง `to` ผู้รับผิดชอบ ("" = รอมอบหมาย) · `st` new/doing/stuck/done `why` · `open doneAt doneMon` · `meets[]` · `lim see[]` · `ph[{id,k:b|a}]` `th` รูปจิ๋ว · `cm lc` ความเห็น · `at up upBy`
 - `tasks/{id}/c` ความเห็น (`k:"c"`) และประวัติ (`k:"s"`) · `tasks/{id}/p` รูปเป็น Bytes (ด้านยาว 1280 px สูงสุด 4 รูป)

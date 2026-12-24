@@ -217,6 +217,14 @@ try:
     g.click("[data-ed='types|']"); g.fill("#xn","งานประปา"); g.click("dialog .pri"); closed(); ck("เพิ่มชื่อเดิมกลับ ใช้ตัวเดิม",ty("งานประปา")=={"id":"t_water","name":"งานประปา"} and len(db()["types"])==4)
     openT(); g.click(f"[data-rt=t_water]"); g.wait_for_timeout(300); go("#/"); go("#/settings"); g.click("[data-k=bulk] summary") if not g.is_visible("#bx") else None
     g.select_option("#bl","types"); g.fill("#bx","งานประปา\nงานแอร์"); g.click("#bk button.btn"); g.wait_for_timeout(300); ck("เพิ่มหลายรายการเอาตัวที่ลบกลับมา",ty("งานประปา")=={"id":"t_water","name":"งานประปา"} and len(db()["types"])==4)
+    # ---------- v1.25 ทุกคนเพิ่มประเภทงานได้ ----------
+    for who_,nm_ in (("s1","งานทาสี"),("ex","งานรับรอง")):
+        login(who_); openT(); ck(who_+" เห็นแต่ปุ่มเพิ่ม",g.locator("[data-ed]").count()==1 and g.locator("[data-rt]").count()==0 and g.locator("[data-k]").count()==1)
+        g.click("[data-ed='types|']"); g.fill("#xn","งานไฟฟ้า"); g.click("dialog .pri"); ck(who_+" ชื่อซ้ำไม่ได้","มีชื่อนี้แล้ว" in g.inner_text("dialog .msg")); g.fill("#xn",nm_); g.click("dialog .pri"); closed(); g.wait_for_timeout(200)
+        ck(who_+" เพิ่มประเภทงานได้",[x["name"] for x in db()["types"]][-1]==nm_ and nm_ in names()); g.screenshot(path=f"s41{who_}.png",full_page=True)
+    TRY="async([f])=>{const c=__fs.load()['meta/config'],o=c.types,w=(d)=>__fs.setDoc(__fs.doc({},'meta','config'),d,{merge:true}).then(()=>true,()=>false);const A={rm:{types:o.slice(1)},mark:{types:o.map((x,i)=>i?x:{...x,del:true})},ren:{types:[...o.slice(1),{...o[0],name:'x'}]},two:{types:[...o,{id:'a1',name:'a'},{id:'a2',name:'b'}]},id:{types:[...o,{id:'a<b>',name:'a'}]},big:{types:[...o,{id:'a1',name:'a'.repeat(81)}]},extra:{types:[...o,{id:'a1',name:'a',del:true}]},oth:{types:[...o,{id:'a1',name:'a'}],domains:['x.com']},dom:{domains:['x.com']}};return w(A[f])}"
+    ck("คนทั่วไปแก้ ลบ หรือแก้ตั้งค่าอื่นไม่ได้",[k for k in ("rm","mark","ren","two","id","big","extra","oth","dom") if g.evaluate(TRY,[k])]==[])
+    login("boss")
     go("#/settings"); edit(room); pick("#xa","HO"); ck("ช่องระดับตามตัวแม่",g.inner_text("#xv + .ddb")!=""); g.click("#xv + .ddb"); g.screenshot(path="s13.png"); g.keyboard.press("Escape"); ck("Esc ไม่ปิดหน้าต่าง",g.is_visible("dialog") and not g.is_visible(".ddl")); g.click("#dc")
     go("#/meet"); g.click("text=GA รายสัปดาห์"); g.wait_for_timeout(300); g.screenshot(path="s4.png",full_page=True)
     go("#/t/"+T); g.wait_for_selector("article"); g.click("[data-s=done]"); g.wait_for_timeout(300); go("#/meet"); g.wait_for_timeout(300); ck("เสร็จขึ้นหน้าประชุม",g.inner_text("#nd")=="1")

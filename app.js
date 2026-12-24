@@ -5,13 +5,14 @@ import { getAuth, onAuthStateChanged, createUserWithEmailAndPassword, signInWith
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
 import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager, terminate, clearIndexedDbPersistence,
   doc, collection, query, where, onSnapshot, getDoc, getDocFromCache, getDocs, setDoc, updateDoc, deleteDoc, writeBatch,
-  deleteField, increment, limit, Bytes }
+  deleteField, arrayUnion, increment, limit, Bytes }
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 
-const APP_VERSION = "1.24";
+const APP_VERSION = "1.25";
 // บันทึกเวอร์ชันสำหรับผู้พัฒนา ไม่แสดงในแอป
 const CHANGELOG = [
+  ["1.25", "ทุกคนเพิ่มประเภทงานใหม่ได้จากหน้าตั้งค่า (แก้ไขและลบยังเป็นของผู้ดูแล)"],
   ["1.24", "ปุ่มลบประเภทงานในหน้าตั้งค่า (เฉพาะผู้ดูแล) งานเก่ายังแสดงชื่อประเภทเดิม"],
   ["1.23", "ปุ่มบ้านตรงกลางแถบล่างมีวงกลมกรอบสีน้ำเงินล้อม ให้เด่นขึ้น"],
   ["1.22", "ปุ่มบ้านตรงกลางแถบล่างไม่มีพื้นสีน้ำเงินแล้ว เหลือแค่ไอคอนรูปบ้าน"],
@@ -68,6 +69,7 @@ const HELP = [
     <li><b>ล้างถังขยะ</b> = ลบถาวรทุกงานในถังทันที ถาม 2 ครั้งเช่นกัน และกู้คืนไม่ได้</li></ul>`],
   ["ใช้คู่กับ LINE", `<p>คุยและส่งรูปใน LINE ได้ตามปกติ แต่ <b>งานที่ต้องตาม ต้องอยู่ในแอป</b> เปิดงานแล้วกด <b>แชร์ไป LINE</b> เพื่อส่งสรุปพร้อมลิงก์เข้ากลุ่ม งานที่มี 🔒 แชร์ไม่ได้</p>`],
   ["ประชุม", `<p>เมนู <b>ประชุม</b> เลือกชื่อการประชุม จะเห็นงานติดปัญหาและเลยกำหนดก่อน ตามด้วยงานค้าง และงานที่เสร็จใน 7 วัน</p>`],
+  ["เพิ่มประเภทงาน (ทุกคน)", `<p>ไปที่ <b>ตั้งค่า → ประเภทงาน → เพิ่มประเภทงาน</b> พิมพ์ชื่อแล้วบันทึก ทุกคนเลือกใช้ได้ทันที · แก้ชื่อ ซ่อน หรือลบ ให้แจ้งผู้ดูแล</p>`],
   ["ตั้งค่า (ผู้ดูแล)", `<ul><li>อนุมัติคน เลือกบทบาทและแผนก</li><li>แก้สถานที่ ส่วน แผนก ประเภทงาน การประชุม และโดเมนอีเมล · รายการที่เลิกใช้ให้ <b>ซ่อน</b> งานเก่าจะไม่หาย</li><li><b>ลบประเภทงาน:</b> กด <b>ลบ</b> ท้ายรายการ งานใหม่จะเลือกประเภทนั้นไม่ได้ แต่งานเก่ายังแสดงชื่อเดิม · ลบผิด ให้เพิ่มชื่อเดิมกลับมา งานเก่าจะผูกกับประเภทนั้นเหมือนเดิม</li><li><b>สถานที่ 5 ระดับ:</b> Area › สาขา › อาคาร › จุดย่อย › ห้อง ข้ามระดับได้ เช่น Area › อาคาร · กด <b>＋</b> ท้ายรายการเพื่อเพิ่มข้างใต้ · กดแก้ไขเพื่อย้ายไปใต้ที่อื่น งานเดิมตามไปเอง</li>
     <li>เพิ่มหลายที่พร้อมกัน ใช้ - บอกความลึก เช่น บรรทัด "เหนือ" ตามด้วย "- สาขา 1" และ "-- อาคาร A"</li>
     <li>กด ▾ หน้าชื่อเพื่อย่อรายการย่อย ▸ เพื่อเปิด หรือกด <b>ย่อทั้งหมด</b> / <b>เปิดทั้งหมด</b></li>
@@ -250,6 +252,8 @@ function startData() {
   unData.push(onSnapshot(D("meta", "config"), (s) => {
     const base = { locs: [], secs: [], depts: [], meets: [], types: TYPES, domains: [], lim: {} };
     if (!s.exists() && !s.metadata?.fromCache && isAdmin()) setDoc(D("meta", "config"), base).catch(bad);
+    // ฐานข้อมูลเก่ายังไม่มี types: ผู้ดูแลเขียนรายการตั้งต้นให้ คนอื่นจึงเพิ่มต่อท้ายได้
+    if (s.exists() && !s.data().types && !s.metadata?.fromCache && isAdmin()) saveCfg({ types: TYPES }).catch(bad);
     S.cfg = Object.assign(base, s.data());
     S.cfg.locs = treeSort(S.cfg.locs);
     // ประเภทที่ลบแล้วอยู่ท้ายเสมอ ลำดับของที่เหลือจึงไม่เพี้ยน
@@ -871,7 +875,7 @@ const LISTS = { locs: "สถานที่", secs: "ส่วน", depts: "แ
 let setOpen = "", users = null, shutLocs = new Set();
 function renderSettings() {
   const sec = (k, h, body) => `<details class="card" data-k="${k}"${setOpen === k ? " open" : ""}><summary>${h}</summary>${body}</details>`;
-  const item = (l, x) => `<div class="it${x.hide ? " off" : ""}"><span class="rt">${l === "depts" ? `<span class="sub">${esc(nm("secs", x.sec))}</span>` : ""}<b>${esc(x.name)}</b>${S.cfg.lim[x.id] ? `<span class="sub">🔒 เห็นได้ ${S.cfg.lim[x.id].length} คน</span>` : ""}${x.hide ? `<span class="sub">ซ่อนอยู่</span>` : ""}</span><button class="btn sm" data-ed="${l}|${x.id}">แก้ไข</button>${l === "types" ? `<button class="btn sm bad" data-rt="${x.id}" aria-label="ลบ ${esc(x.name)}">ลบ</button>` : ""}</div>`;
+  const item = (l, x) => `<div class="it${x.hide ? " off" : ""}"><span class="rt">${l === "depts" ? `<span class="sub">${esc(nm("secs", x.sec))}</span>` : ""}<b>${esc(x.name)}</b>${S.cfg.lim[x.id] ? `<span class="sub">🔒 เห็นได้ ${S.cfg.lim[x.id].length} คน</span>` : ""}${x.hide ? `<span class="sub">ซ่อนอยู่</span>` : ""}</span>${isAdmin() ? `<button class="btn sm" data-ed="${l}|${x.id}">แก้ไข</button>` : ""}${isAdmin() && l === "types" ? `<button class="btn sm bad" data-rt="${x.id}" aria-label="ลบ ${esc(x.name)}">ลบ</button>` : ""}</div>`;
   const locItem = (x) => { const dep = chain(x.id).length - 1, off = chain(x.id).some((y) => y.hide);
     const sub = kids(x.id).length, shut = shutLocs.has(x.id);
     if (chain(x.id).slice(0, -1).some((y) => shutLocs.has(y.id))) return "";
@@ -885,7 +889,7 @@ function renderSettings() {
         <label for="bx">พิมพ์บรรทัดละ 1 รายการ · แผนกให้ขึ้นต้นด้วย - ใต้ชื่อส่วน · สถานที่ย่อยใช้ - บอกความลึก (- สาขา, -- อาคาร)</label><textarea id="bx" rows="6" required></textarea><button class="btn pri">เพิ่มรายการ</button></form>`)}
       ${sec("mail", "อีเมลที่สมัครได้", `<form id="dm"><label for="dx">โดเมนอีเมลบริษัท (บรรทัดละ 1 โดเมน ไม่ต้องใส่ @)</label><textarea id="dx" rows="3">${esc(S.cfg.domains.join("\n"))}</textarea><button class="btn pri">บันทึกโดเมน</button></form>
         <form id="iv"><label for="ie">เพิ่มอีเมลส่วนตัวของคนที่ไม่มีอีเมลบริษัท</label><input id="ie" type="email" required><button class="btn">เพิ่มอีเมล</button></form><div id="il"></div>`)}
-      ${sec("exp", "Export ข้อมูล", `<p>งานทั้งหมดเป็นไฟล์ CSV เปิดด้วย Excel ได้ ไม่รวมรูป</p><button class="btn pri" id="ex">Export งานทั้งหมด</button>`)}` : ""}
+      ${sec("exp", "Export ข้อมูล", `<p>งานทั้งหมดเป็นไฟล์ CSV เปิดด้วย Excel ได้ ไม่รวมรูป</p><button class="btn pri" id="ex">Export งานทั้งหมด</button>`)}` : listSec("types")}
     ${isAdmin() ? `<a class="card menulink" href="#/trash">🗑️ ถังขยะ${S.trash.length ? ` (${S.trash.length})` : ""}</a>` : ""}<a class="card menulink" href="#/help">คู่มือการใช้งาน</a>`;
   $("#out").onclick = logout;
   $("#chk").onclick = (e) => checkNow(e.target);
@@ -893,10 +897,10 @@ function renderSettings() {
     dateLang = b.dataset.df; try { localStorage.setItem("ga360.date", dateLang); } catch {}
     showDate(); renderSettings();
   });
-  if (!isAdmin()) return;
-  view.querySelectorAll("details").forEach((d) => d.ontoggle = () => { if (d.open) { setOpen = d.dataset.k; if (setOpen === "users") loadUsers(); if (setOpen === "mail") loadInvites(); } else if (setOpen === d.dataset.k) setOpen = ""; });
-  bindUsers(view);
   view.querySelectorAll("[data-ed]").forEach((b) => b.onclick = () => editItem(...b.dataset.ed.split("|")));
+  view.querySelectorAll("details").forEach((d) => d.ontoggle = () => { if (d.open) { setOpen = d.dataset.k; if (setOpen === "users") loadUsers(); if (setOpen === "mail") loadInvites(); } else if (setOpen === d.dataset.k) setOpen = ""; });
+  if (!isAdmin()) return;
+  bindUsers(view);
   const redraw = () => { const y = scrollY; renderSettings(); scrollTo(0, y); };
   view.querySelectorAll("[data-fold]").forEach((b) => b.onclick = () => { const id = b.dataset.fold; shutLocs.has(id) ? shutLocs.delete(id) : shutLocs.add(id); redraw(); });
   view.querySelectorAll("[data-all]").forEach((b) => b.onclick = () => { shutLocs = new Set(b.dataset.all === "1" ? [] : S.cfg.locs.filter((x) => kids(x.id).length).map((x) => x.id)); redraw(); });
@@ -988,6 +992,8 @@ function editItem(l, id, under = "") {
     // เพิ่มชื่อเดียวกับประเภทที่เคยลบ = เอาตัวเดิมกลับมา งานเก่าจึงผูกกันเหมือนเดิม
     const old = !id && l === "types" && S.cfg.types.find((y) => y.del && y.name === name);
     const n = { id: id || old?.id || l[0] + newId().slice(0, 7), name, ...(l === "depts" ? { sec: v.get("sec") } : {}), ...(loc ? { pa, lv } : {}), ...(v.get("hide") ? { hide: true } : {}) };
+    // เพิ่มประเภทงานใหม่: ต่อท้ายอย่างเดียว (rules ให้คนที่ไม่ใช่ผู้ดูแลทำได้แค่นี้) เพิ่มพร้อมกันหลายคนไม่ทับกัน
+    if (l === "types" && !id && !(old && isAdmin())) return saveCfg({ types: arrayUnion({ id: old ? l[0] + newId().slice(0, 7) : n.id, name }) });
     const arr = S.cfg[l].filter((y) => y.id !== n.id), pos = id && !loc ? Math.min(Math.max(+v.get("pos") || 1, 1), arr.length + 1) - 1 : arr.length;
     arr.splice(pos, 0, n);
     const inh = loc && S.cfg.lim[pa], nl = inh || (canLim && v.get("lim") ? v.getAll("u").sort() : null);

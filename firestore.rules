@@ -1,5 +1,5 @@
 rules_version = '2';
-// GA360 v1.6 — คัดลอกไปวางใน Firebase Console > Firestore > Rules แล้วกด Publish
+// GA360 v1.25 — คัดลอกไปวางใน Firebase Console > Firestore > Rules แล้วกด Publish
 service cloud.firestore {
   match /databases/{database}/documents {
 
@@ -95,6 +95,16 @@ service cloud.firestore {
     match /meta/{m} {
       allow read: if isMember();
       allow write: if isAdmin();
+      // ทุกคนเพิ่มประเภทงานต่อท้ายได้ครั้งละ 1 รายการ แก้หรือลบของเดิมไม่ได้
+      allow update: if m == 'config' && isMember() && changed().hasOnly(['types'])
+        && addsType(resource.data.types, request.resource.data.types);
+    }
+    function addsType(o, n) {
+      return o.size() < 200 && n.size() == o.size() + 1 && n[0:o.size()] == o && okType(n[o.size()]);
+    }
+    function okType(x) {
+      return x.keys().hasOnly(['id', 'name']) && x.id is string && x.id.matches('^[A-Za-z0-9_]{1,20}$')
+        && x.name is string && x.name.size() > 0 && x.name.size() <= 80;
     }
     match /invites/{e} {
       allow read, write: if isAdmin();
