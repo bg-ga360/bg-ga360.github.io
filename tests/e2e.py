@@ -4,6 +4,7 @@ HERE=os.path.dirname(os.path.abspath(__file__)); ROOT=os.path.dirname(HERE)
 OUT=os.environ.get("OUT") or tempfile.mkdtemp(prefix="ga360-"); os.chdir(OUT); print("ภาพหน้าจออยู่ที่",OUT)
 from PIL import Image
 im=Image.effect_noise((3000,2250),60).convert("RGB"); im.save("pic.jpg",quality=90)
+import pillow_heif; pillow_heif.register_heif_opener(); Image.new("RGB",(1600,1200),(200,30,30)).save("pic.heic"); open("bad.jpg","wb").write(b"not a picture")
 srv=subprocess.Popen(["python3","-m","http.server","8123","-d",ROOT],stderr=subprocess.DEVNULL,stdout=subprocess.DEVNULL); time.sleep(1)
 def ck(n,c): print(("PASS " if c else "FAIL ")+n)
 try:
@@ -290,5 +291,15 @@ try:
     go("#/"); order=g.eval_on_selector_all("#nav a","e=>e.map(x=>x.getAttribute('href'))")
     ck("แถบล่างเรียง สร้าง/งานของฉัน/บ้าน/ประชุม/ตั้งค่า",order==["#/new","#/mine","#/","#/meet","#/settings"])
     ck("ปุ่มบ้านไม่มีชื่อ",g.inner_text("#nav .homeb").strip()=="🏠"); login("ex"); go("#/"); ck("ผู้บริหารไม่เห็นปุ่มสร้างงาน",not g.is_visible("#nav .newb")); login("boss"); go("#/")
+    # ---------- v1.26 แนบรูป HEIC / รูปใหญ่ / ไฟล์เสีย ----------
+    def attach(f):
+        go("#/"); go("#/new"); g.wait_for_selector("#na")
+        with g.expect_file_chooser() as fc: g.click("#na")
+        fc.value.set_files(f)
+    PX="async()=>{const i=document.querySelector('#np img');await i.decode();const c=document.createElement('canvas');c.width=c.height=1;const x=c.getContext('2d');x.drawImage(i,0,0,1,1);return [i.naturalWidth,i.naturalHeight,...x.getImageData(0,0,1,1).data]}"
+    attach("pic.heic"); g.wait_for_selector("#np img",timeout=30000); px=g.evaluate(PX); ck("แนบรูป HEIC ได้ สีถูก",px[:2]==[1280,960] and px[2]>150 and px[3]<80 and px[4]<80)
+    attach("bad.jpg"); g.wait_for_timeout(500); ck("ไฟล์เสียบอกชนิดและขนาด","เปิดรูปนี้ไม่ได้ (JPEG 0.0 MB)" in g.inner_text("#toast") and not g.query_selector("#np img"))
+    g.evaluate("()=>{window.__d=Image.prototype.decode;Image.prototype.decode=()=>Promise.reject(new Error('mem'))}"); attach("pic.jpg"); g.wait_for_selector("#np img"); g.evaluate("()=>{Image.prototype.decode=window.__d}")
+    ck("เปิดปกติไม่ไหวใช้วิธีย่อระหว่างเปิด",g.evaluate(PX)[:2]==[1280,960]); go("#/")
     print("errs",errs); b.close()
 finally: srv.kill()

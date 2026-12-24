@@ -9,9 +9,10 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 
-const APP_VERSION = "1.25";
+const APP_VERSION = "1.26";
 // บันทึกเวอร์ชันสำหรับผู้พัฒนา ไม่แสดงในแอป
 const CHANGELOG = [
+  ["1.26", "แนบรูป HEIC และรูปขนาดใหญ่จากมือถือได้ ถ้าเปิดไม่ได้จะบอกชนิดและขนาดไฟล์"],
   ["1.25", "ทุกคนเพิ่มประเภทงานใหม่ได้จากหน้าตั้งค่า (แก้ไขและลบยังเป็นของผู้ดูแล)"],
   ["1.24", "ปุ่มลบประเภทงานในหน้าตั้งค่า (เฉพาะผู้ดูแล) งานเก่ายังแสดงชื่อประเภทเดิม"],
   ["1.23", "ปุ่มบ้านตรงกลางแถบล่างมีวงกลมกรอบสีน้ำเงินล้อม ให้เด่นขึ้น"],
@@ -61,7 +62,7 @@ const HELP = [
     <li><b>ล้าง</b> = เลิกกรองกลุ่มที่เปิดอยู่ (ถ้าไม่ได้เปิดกลุ่มไหน ล้างทุกกลุ่ม) · <b>ปิด</b> = ถอยทีละชั้น เช่น รายการย่อยของสถานที่ → กลุ่ม → แผงตัวกรอง โดยยังกรองอยู่</li>
     <li><b>สถานที่:</b> ติ๊กตัวแม่ = รวมรายการย่อยทั้งหมด · กด ▸ เพื่อเปิดดูรายการย่อย · เครื่องจะจำที่เลือกไว้</li><li><b>ส่วน/แผนก:</b> ติ๊กส่วน = รวมทุกแผนกในส่วนนั้น</li><li>กด <b>เฉพาะงานด่วน</b> เพื่อดูแต่งานด่วน</li></ul>`],
   ["อัปเดตงาน", `<ul><li>เปิดงาน แล้วกดสถานะ ยังไม่เริ่ม / กำลังทำ / ติดปัญหา / เสร็จ</li><li>ติดปัญหาต้องบอกว่าติดอะไรอยู่ 1 บรรทัด</li>
-    <li>แนบรูปก่อนและหลังรวมกันไม่เกิน 4 รูป แอปย่อให้เอง รูปต้นฉบับยังอยู่ในมือถือ</li><li>เลยกำหนด แอปคำนวณให้</li></ul>`],
+    <li>แนบรูปก่อนและหลังรวมกันไม่เกิน 4 รูป แอปย่อให้เอง รูปต้นฉบับยังอยู่ในมือถือ</li><li>ใช้รูป JPG, PNG และ HEIC ได้ รูป HEIC ครั้งแรกใช้เวลานานกว่าปกติ เพราะต้องโหลดตัวแปลง</li><li>เลยกำหนด แอปคำนวณให้</li></ul>`],
   ["แก้ไข ลบ และกู้คืนงาน", `<ul><li>แตะงานเพื่อเปิดรายละเอียด ปุ่มอยู่มุมขวาบน: <b>✏️</b> แก้ไข (เห็นเฉพาะงานที่คุณมีสิทธิ์แก้) · <b>🗑️</b> ลบ (เฉพาะผู้ดูแล)</li>
     <li>ก่อนลบแอปถาม <b>2 ครั้ง</b> ปุ่มครั้งที่สองสลับที่กัน กันแตะซ้ำโดยไม่ตั้งใจ</li>
     <li>งานที่ลบไปอยู่ที่ <b>ตั้งค่า → 🗑️ ถังขยะ</b> พร้อมรูปและความเห็น กด <b>กู้คืน</b> เพื่อเอากลับมาได้ภายใน 30 วัน</li>
@@ -399,23 +400,45 @@ document.addEventListener("change", (e) => { if (e.target.matches("select") && e
 new MutationObserver(dropdowns).observe(document.body, { childList: true, subtree: true, attributes: true, attributeFilter: ["disabled"] });
 
 // ---------- รูป ----------
-async function shrink(file) {
-  const url = URL.createObjectURL(file);
+// เปิดรูปจากมือถือให้ได้มากที่สุด: อ่านไฟล์เข้าแอปก่อน แล้วลองทีละวิธี · HEIC (Samsung/iPhone) เบราว์เซอร์เปิดเองไม่ได้ จึงโหลดตัวแปลงเฉพาะตอนเจอ
+const PH_MAX = 1280;
+async function openPic(file) {
+  let buf;
+  try { buf = await file.arrayBuffer(); } catch { throw { say: "อ่านไฟล์รูปไม่ได้ ถ้ารูปอยู่ใน Google Photos ให้ดาวน์โหลดลงเครื่องก่อน" }; }
+  if (!buf.byteLength) throw { say: "ไฟล์รูปว่างเปล่า ถ้ารูปอยู่ใน Google Photos ให้ดาวน์โหลดลงเครื่องก่อน" };
+  const tag = String.fromCharCode(...new Uint8Array(buf, 0, Math.min(16, buf.byteLength)));
+  const heic = tag.slice(4, 8) === "ftyp" && /^(hei|hev|mif1|msf1)/.test(tag.slice(8));
+  // ชนิดไฟล์ที่มือถือบอกมาอาจผิด ไม่ส่งต่อให้เบราว์เซอร์ดูจากเนื้อไฟล์เอง
+  const blob = new Blob([buf]), url = URL.createObjectURL(blob);
   try {
     const im = new Image(); im.src = url;
-    try { await im.decode(); } catch { throw { say: "เปิดรูปนี้ไม่ได้ ลองรูปอื่นหรือถ่ายใหม่" }; }
-    const draw = (max, sq) => {
-      const w = im.naturalWidth, h = im.naturalHeight, c = document.createElement("canvas"), x = c.getContext("2d");
-      if (sq) { const m = Math.min(w, h); c.width = c.height = max; x.drawImage(im, (w - m) / 2, (h - m) / 2, m, m, 0, 0, max, max); }
-      else { const k = Math.min(1, max / Math.max(w, h)); c.width = Math.round(w * k); c.height = Math.round(h * k); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); }
-      return c;
-    };
-    const big = draw(1280), blob = (q) => new Promise((r) => big.toBlob(r, "image/jpeg", q));
-    let b = await blob(0.72);
-    if (b.size > 300000) b = await blob(0.55);
-    if (b.size > 450000) b = await blob(0.35);
-    return { bytes: new Uint8Array(await b.arrayBuffer()), url: URL.createObjectURL(b), th: draw(112, true).toDataURL("image/jpeg", 0.5) };
+    try { await im.decode(); return im; } catch {}
+    // รูปใหญ่เกินหน่วยความจำ: ให้เบราว์เซอร์ย่อระหว่างเปิด
+    try { return await createImageBitmap(blob, { resizeWidth: PH_MAX, resizeQuality: "high" }); } catch {}
+    if (heic) {
+      toast("กำลังแปลงรูป HEIC รอสักครู่…");
+      let m; try { m = await import("./vendor/heic-to-1.6.7.js"); } catch { throw { say: "โหลดตัวแปลงรูป HEIC ไม่ได้ ตรวจอินเทอร์เน็ตแล้วลองใหม่" }; }
+      try { return await m.heicTo({ blob, type: "bitmap" }); } catch {}
+    }
+    const kind = heic ? "HEIC" : (file.type || "ไม่ทราบชนิด").replace("image/", "").toUpperCase();
+    throw { say: `เปิดรูปนี้ไม่ได้ (${kind} ${(buf.byteLength / 1048576).toFixed(1)} MB) ลองรูปอื่นหรือถ่ายใหม่` };
   } finally { URL.revokeObjectURL(url); }
+}
+async function shrink(file) {
+  const im = await openPic(file), w = im.naturalWidth || im.width, h = im.naturalHeight || im.height;
+  const draw = (max, sq) => {
+    const c = document.createElement("canvas"), x = c.getContext("2d");
+    if (sq) { const m = Math.min(w, h); c.width = c.height = max; x.drawImage(im, (w - m) / 2, (h - m) / 2, m, m, 0, 0, max, max); }
+    else { const k = Math.min(1, max / Math.max(w, h)); c.width = Math.round(w * k); c.height = Math.round(h * k); x.fillStyle = "#fff"; x.fillRect(0, 0, c.width, c.height); x.drawImage(im, 0, 0, c.width, c.height); }
+    return c;
+  };
+  const big = draw(PH_MAX), blob = (q) => new Promise((r) => big.toBlob(r, "image/jpeg", q));
+  let b = await blob(0.72);
+  if (b.size > 300000) b = await blob(0.55);
+  if (b.size > 450000) b = await blob(0.35);
+  const th = draw(112, true).toDataURL("image/jpeg", 0.5);
+  im.close?.();
+  return { bytes: new Uint8Array(await b.arrayBuffer()), url: URL.createObjectURL(b), th };
 }
 const imgUrl = new Map();
 async function photoUrl(tid, pid) {
