@@ -203,6 +203,20 @@ try:
     tick("type","t_elec"); ck("ใช้ตัวกรองพร้อมกัน","ตัดหญ้า" not in lt()); g.click("#fc"); tick("to","u_s3",False); g.click("[data-p=to]")
     g.click("#fu"); g.wait_for_timeout(150); ck("เฉพาะงานด่วน","ตัดหญ้า" not in lt()); g.click("#fu"); g.wait_for_timeout(150)
     go("#/settings"); g.click("[data-k=types] summary"); g.click("[data-ed='types|']"); g.fill("#xn","งานแอร์"); g.click("dialog .pri"); closed(); ck("เพิ่มประเภทงานเองได้",[x["name"] for x in db()["types"]]==["งานไฟฟ้า","งานประปา","งานต้นไม้และสวน","งานแอร์"])
+    # ---------- v1.24 ลบประเภทงาน ----------
+    ty=lambda n:[x for x in db()["types"] if x["name"]==n][0]; names=lambda:g.inner_text("[data-k=types]"); topts=lambda:g.eval_on_selector_all("#type option","e=>e.map(x=>x.textContent)")
+    def openT():
+        go("#/"); go("#/settings")
+        if not g.is_visible("[data-ed='types|']"): g.click("[data-k=types] summary")
+    g.evaluate("window.confirm=()=>false"); openT(); g.screenshot(path="s40.png",full_page=True); g.click("[data-rt=t_water]"); g.wait_for_timeout(200); ck("ยกเลิกลบประเภทงาน","del" not in ty("งานประปา"))
+    g.evaluate("window.confirm=()=>true"); g.click("[data-rt=t_water]"); g.wait_for_timeout(300); ck("ลบประเภทงาน หายจากตั้งค่า","งานประปา" not in names() and ty("งานประปา").get("del")==True)
+    go("#/new"); ck("งานใหม่เลือกประเภทที่ลบไม่ได้",topts()==["ไม่ระบุ","งานไฟฟ้า","งานต้นไม้และสวน","งานแอร์"])
+    go("#/t/"+T4); g.wait_for_selector("article"); ck("งานเก่ายังแสดงประเภทที่ลบ","งานประปา" in g.inner_text("dl"))
+    go("#/edit/"+T4); g.wait_for_selector("form"); ck("แก้งานเก่าแล้วประเภทเดิมไม่หาย",g.input_value("#type")=="t_water"); g.click("form .pri"); g.wait_for_selector("article"); ck("บันทึกงานเก่าแล้วประเภทคงเดิม",g.evaluate(f"__fs.load()['tasks/{T4}']")["type"]=="t_water")
+    openT(); g.click(f"[data-ed='types|{ty('งานแอร์')['id']}']"); ck("ลำดับไม่นับรายการที่ลบ",g.input_value("#xn")=="งานแอร์" and g.input_value("#xp")=="3" and g.get_attribute("#xp","max")=="3"); g.click("#dc")
+    g.click("[data-ed='types|']"); g.fill("#xn","งานประปา"); g.click("dialog .pri"); closed(); ck("เพิ่มชื่อเดิมกลับ ใช้ตัวเดิม",ty("งานประปา")=={"id":"t_water","name":"งานประปา"} and len(db()["types"])==4)
+    openT(); g.click(f"[data-rt=t_water]"); g.wait_for_timeout(300); go("#/"); go("#/settings"); g.click("[data-k=bulk] summary") if not g.is_visible("#bx") else None
+    g.select_option("#bl","types"); g.fill("#bx","งานประปา\nงานแอร์"); g.click("#bk button.btn"); g.wait_for_timeout(300); ck("เพิ่มหลายรายการเอาตัวที่ลบกลับมา",ty("งานประปา")=={"id":"t_water","name":"งานประปา"} and len(db()["types"])==4)
     go("#/settings"); edit(room); pick("#xa","HO"); ck("ช่องระดับตามตัวแม่",g.inner_text("#xv + .ddb")!=""); g.click("#xv + .ddb"); g.screenshot(path="s13.png"); g.keyboard.press("Escape"); ck("Esc ไม่ปิดหน้าต่าง",g.is_visible("dialog") and not g.is_visible(".ddl")); g.click("#dc")
     go("#/meet"); g.click("text=GA รายสัปดาห์"); g.wait_for_timeout(300); g.screenshot(path="s4.png",full_page=True)
     go("#/t/"+T); g.wait_for_selector("article"); g.click("[data-s=done]"); g.wait_for_timeout(300); go("#/meet"); g.wait_for_timeout(300); ck("เสร็จขึ้นหน้าประชุม",g.inner_text("#nd")=="1")

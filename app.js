@@ -9,9 +9,10 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 
-const APP_VERSION = "1.23";
+const APP_VERSION = "1.24";
 // บันทึกเวอร์ชันสำหรับผู้พัฒนา ไม่แสดงในแอป
 const CHANGELOG = [
+  ["1.24", "ปุ่มลบประเภทงานในหน้าตั้งค่า (เฉพาะผู้ดูแล) งานเก่ายังแสดงชื่อประเภทเดิม"],
   ["1.23", "ปุ่มบ้านตรงกลางแถบล่างมีวงกลมกรอบสีน้ำเงินล้อม ให้เด่นขึ้น"],
   ["1.22", "ปุ่มบ้านตรงกลางแถบล่างไม่มีพื้นสีน้ำเงินแล้ว เหลือแค่ไอคอนรูปบ้าน"],
   ["1.21", "ย้ายปุ่มแก้ไขและลบจากการ์ดในรายการ ไปอยู่มุมขวาบนของหน้ารายละเอียดงาน"],
@@ -67,7 +68,7 @@ const HELP = [
     <li><b>ล้างถังขยะ</b> = ลบถาวรทุกงานในถังทันที ถาม 2 ครั้งเช่นกัน และกู้คืนไม่ได้</li></ul>`],
   ["ใช้คู่กับ LINE", `<p>คุยและส่งรูปใน LINE ได้ตามปกติ แต่ <b>งานที่ต้องตาม ต้องอยู่ในแอป</b> เปิดงานแล้วกด <b>แชร์ไป LINE</b> เพื่อส่งสรุปพร้อมลิงก์เข้ากลุ่ม งานที่มี 🔒 แชร์ไม่ได้</p>`],
   ["ประชุม", `<p>เมนู <b>ประชุม</b> เลือกชื่อการประชุม จะเห็นงานติดปัญหาและเลยกำหนดก่อน ตามด้วยงานค้าง และงานที่เสร็จใน 7 วัน</p>`],
-  ["ตั้งค่า (ผู้ดูแล)", `<ul><li>อนุมัติคน เลือกบทบาทและแผนก</li><li>แก้สถานที่ ส่วน แผนก ประเภทงาน การประชุม และโดเมนอีเมล · รายการที่เลิกใช้ให้ <b>ซ่อน</b> งานเก่าจะไม่หาย</li><li><b>สถานที่ 5 ระดับ:</b> Area › สาขา › อาคาร › จุดย่อย › ห้อง ข้ามระดับได้ เช่น Area › อาคาร · กด <b>＋</b> ท้ายรายการเพื่อเพิ่มข้างใต้ · กดแก้ไขเพื่อย้ายไปใต้ที่อื่น งานเดิมตามไปเอง</li>
+  ["ตั้งค่า (ผู้ดูแล)", `<ul><li>อนุมัติคน เลือกบทบาทและแผนก</li><li>แก้สถานที่ ส่วน แผนก ประเภทงาน การประชุม และโดเมนอีเมล · รายการที่เลิกใช้ให้ <b>ซ่อน</b> งานเก่าจะไม่หาย</li><li><b>ลบประเภทงาน:</b> กด <b>ลบ</b> ท้ายรายการ งานใหม่จะเลือกประเภทนั้นไม่ได้ แต่งานเก่ายังแสดงชื่อเดิม · ลบผิด ให้เพิ่มชื่อเดิมกลับมา งานเก่าจะผูกกับประเภทนั้นเหมือนเดิม</li><li><b>สถานที่ 5 ระดับ:</b> Area › สาขา › อาคาร › จุดย่อย › ห้อง ข้ามระดับได้ เช่น Area › อาคาร · กด <b>＋</b> ท้ายรายการเพื่อเพิ่มข้างใต้ · กดแก้ไขเพื่อย้ายไปใต้ที่อื่น งานเดิมตามไปเอง</li>
     <li>เพิ่มหลายที่พร้อมกัน ใช้ - บอกความลึก เช่น บรรทัด "เหนือ" ตามด้วย "- สาขา 1" และ "-- อาคาร A"</li>
     <li>กด ▾ หน้าชื่อเพื่อย่อรายการย่อย ▸ เพื่อเปิด หรือกด <b>ย่อทั้งหมด</b> / <b>เปิดทั้งหมด</b></li>
     <li>สถานที่เรียงตามตัวอักษรให้เอง · <b>ซ่อน</b> ตัวแม่ = ซ่อนรายการย่อยทั้งหมด · <b>ลบ</b> ได้ถ้าไม่มีงานใช้และไม่มีรายการย่อย</li>
@@ -251,6 +252,8 @@ function startData() {
     if (!s.exists() && !s.metadata?.fromCache && isAdmin()) setDoc(D("meta", "config"), base).catch(bad);
     S.cfg = Object.assign(base, s.data());
     S.cfg.locs = treeSort(S.cfg.locs);
+    // ประเภทที่ลบแล้วอยู่ท้ายเสมอ ลำดับของที่เหลือจึงไม่เพี้ยน
+    S.cfg.types = [...S.cfg.types.filter((x) => !x.del), ...S.cfg.types.filter((x) => x.del)];
     if (s.exists()) S.f.loc = S.f.loc.filter((id) => byId("locs", id));
     soft();
   }, bad));
@@ -868,13 +871,13 @@ const LISTS = { locs: "สถานที่", secs: "ส่วน", depts: "แ
 let setOpen = "", users = null, shutLocs = new Set();
 function renderSettings() {
   const sec = (k, h, body) => `<details class="card" data-k="${k}"${setOpen === k ? " open" : ""}><summary>${h}</summary>${body}</details>`;
-  const item = (l, x) => `<div class="it${x.hide ? " off" : ""}"><span class="rt">${l === "depts" ? `<span class="sub">${esc(nm("secs", x.sec))}</span>` : ""}<b>${esc(x.name)}</b>${S.cfg.lim[x.id] ? `<span class="sub">🔒 เห็นได้ ${S.cfg.lim[x.id].length} คน</span>` : ""}${x.hide ? `<span class="sub">ซ่อนอยู่</span>` : ""}</span><button class="btn sm" data-ed="${l}|${x.id}">แก้ไข</button></div>`;
+  const item = (l, x) => `<div class="it${x.hide ? " off" : ""}"><span class="rt">${l === "depts" ? `<span class="sub">${esc(nm("secs", x.sec))}</span>` : ""}<b>${esc(x.name)}</b>${S.cfg.lim[x.id] ? `<span class="sub">🔒 เห็นได้ ${S.cfg.lim[x.id].length} คน</span>` : ""}${x.hide ? `<span class="sub">ซ่อนอยู่</span>` : ""}</span><button class="btn sm" data-ed="${l}|${x.id}">แก้ไข</button>${l === "types" ? `<button class="btn sm bad" data-rt="${x.id}" aria-label="ลบ ${esc(x.name)}">ลบ</button>` : ""}</div>`;
   const locItem = (x) => { const dep = chain(x.id).length - 1, off = chain(x.id).some((y) => y.hide);
     const sub = kids(x.id).length, shut = shutLocs.has(x.id);
     if (chain(x.id).slice(0, -1).some((y) => shutLocs.has(y.id))) return "";
     return `<div class="it${off ? " off" : ""}" style="padding-left:${dep * 12}px">${sub ? `<button class="tg" data-fold="${x.id}" aria-expanded="${!shut}" aria-label="เปิดหรือย่อ ${esc(x.name)}">${shut ? "▸" : "▾"}</button>` : `<span class="tg"></span>`}<span class="rt"><b>${esc(x.name)}</b><span class="sub">${LV[x.lv - 1]}${S.cfg.lim[x.id] ? ` · 🔒 ${S.cfg.lim[x.id].length} คน` : ""}${off ? " · ซ่อนอยู่" : ""}${shut ? ` · ย่อไว้ ${desc(x.id).length}` : ""}</span></span>${x.lv < LV.length ? `<button class="btn sm" data-add-under="${x.id}" aria-label="เพิ่มใต้ ${esc(x.name)}">＋</button>` : `<span></span>`}<button class="btn sm" data-ed="locs|${x.id}">แก้ไข</button><button class="btn sm bad" data-rm="${x.id}">ลบ</button></div>`; };
   const folds = () => S.cfg.locs.some((x) => kids(x.id).length) ? `<div class="seg"><button class="chip" data-all="0">ย่อทั้งหมด</button><button class="chip" data-all="1">เปิดทั้งหมด</button></div>` : "";
-  const listSec = (l) => sec(l, LISTS[l], (l === "locs" ? folds() : "") + (l === "depts" ? S.cfg.secs.flatMap((s) => S.cfg.depts.filter((d) => d.sec === s.id)) : S.cfg[l]).map((x) => l === "locs" ? locItem(x) : item(l, x)).join("") + `<button class="btn" data-ed="${l}|">เพิ่ม${LISTS[l]}</button>`);
+  const listSec = (l) => sec(l, LISTS[l], (l === "locs" ? folds() : "") + (l === "depts" ? S.cfg.secs.flatMap((s) => S.cfg.depts.filter((d) => d.sec === s.id)) : S.cfg[l].filter((x) => !x.del)).map((x) => l === "locs" ? locItem(x) : item(l, x)).join("") + `<button class="btn" data-ed="${l}|">เพิ่ม${LISTS[l]}</button>`);
   view.innerHTML = `<h2>ตั้งค่า</h2><section class="card"><b>${esc(S.me.name)}</b><br><span class="muted">${esc(S.me.email)}<br>${ROLES[S.me.role]}${deptName(S.me.dept) ? " · " + esc(deptName(S.me.dept)) : ""}</span><label>รูปแบบวันที่</label><div class="seg">${chip(dateLang === "th", 'data-df="th"', "ภาษาไทย พ.ศ.")}${chip(dateLang === "en", 'data-df="en"', "ภาษาอังกฤษ ค.ศ.")}</div><span class="sub">วันนี้: ${fDay(new Date())}</span><button class="btn" id="chk">ตรวจเวอร์ชัน</button><button class="btn" id="out">ออกจากระบบ</button></section>
     ${isAdmin() ? `${S.pend.length ? `<section class="card"><h3 class="top">รออนุมัติ ${S.pend.length} คน</h3>${S.pend.map((p) => userRow(p)).join("")}</section>` : ""}
       ${sec("users", "ผู้ใช้", `<div id="us"><p class="muted">กำลังโหลด…</p></div>`)}${listSec("locs")}${listSec("secs")}${listSec("depts")}${listSec("types")}${listSec("meets")}
@@ -899,6 +902,7 @@ function renderSettings() {
   view.querySelectorAll("[data-all]").forEach((b) => b.onclick = () => { shutLocs = new Set(b.dataset.all === "1" ? [] : S.cfg.locs.filter((x) => kids(x.id).length).map((x) => x.id)); redraw(); });
   view.querySelectorAll("[data-add-under]").forEach((b) => b.onclick = () => { shutLocs.delete(b.dataset.addUnder); editItem("locs", "", b.dataset.addUnder); });
   view.querySelectorAll("[data-rm]").forEach((b) => b.onclick = () => run(b, () => delLoc(b.dataset.rm)));
+  view.querySelectorAll("[data-rt]").forEach((b) => b.onclick = () => run(b, () => delType(b.dataset.rt)));
   $("#bk").onsubmit = (e) => { e.preventDefault(); run(e.submitter, () => bulkAdd($("#bl").value, $("#bx").value)); };
   $("#dm").onsubmit = (e) => { e.preventDefault(); run(e.submitter, async () => {
     const ds = [...new Set($("#dx").value.split(/\s+/).map((x) => lower(x).replace(/^@/, "")).filter(Boolean))];
@@ -970,19 +974,21 @@ function editItem(l, id, under = "") {
   const m = dialog(`<h2>${id ? "แก้ไข" : "เพิ่ม"}${LISTS[l]}</h2><label for="xn">ชื่อ</label><input id="xn" name="name" maxlength="80" value="${esc(x.name)}" required>
     ${l === "depts" ? `<label for="xs">อยู่ในส่วน</label><select id="xs" name="sec" required>${opts(live("secs").map((s) => [s.id, s.name]), x.sec, "เลือกส่วน")}</select>` : ""}
     ${l === "locs" ? `<label for="xa">อยู่ใต้</label><select id="xa" name="pa">${opts(parents, x.pa, "ไม่มี (บนสุด)")}</select><label for="xv">ระดับ</label><select id="xv" name="lv"></select>` : ""}
-    ${id && l !== "locs" ? `<label for="xp">ลำดับที่</label><input id="xp" name="pos" type="number" min="1" max="${S.cfg[l].length}" value="${S.cfg[l].indexOf(x) + 1}">` : ""}${id ? `<label class="ck"><input type="checkbox" name="hide"${x.hide ? " checked" : ""}> ซ่อน (เลิกใช้ แต่เก็บงานเก่าไว้)</label>` : ""}
+    ${id && l !== "locs" ? `<label for="xp">ลำดับที่</label><input id="xp" name="pos" type="number" min="1" max="${S.cfg[l].filter((y) => !y.del).length}" value="${S.cfg[l].indexOf(x) + 1}">` : ""}${id ? `<label class="ck"><input type="checkbox" name="hide"${x.hide ? " checked" : ""}> ซ่อน (เลิกใช้ แต่เก็บงานเก่าไว้)</label>` : ""}
     ${canLim ? `<label class="ck"><input type="checkbox" name="lim"${L ? " checked" : ""}> จำกัดคนเห็น</label><p class="sub" id="li" hidden></p><fieldset id="lm"${L ? "" : " hidden"}><legend>คนที่เห็นงานได้ (ผู้ดูแลเห็นเสมอ)</legend>${people(["head", "exec", "staff"]).map(([u, p]) => `<label class="ck"><input type="checkbox" name="u" value="${u}"${L?.includes(u) ? " checked" : ""}> ${esc(p.n)}</label>`).join("") || `<p class="muted">ยังไม่มีผู้ใช้อื่น</p>`}</fieldset>` : ""}`, async (v) => {
     const name = v.get("name").trim(); if (!name) throw { say: "กรอกชื่อ" };
     const loc = l === "locs", pa = loc ? v.get("pa") || "" : "", lv = loc ? +v.get("lv") : 0;
-    if (S.cfg[l].some((y) => y.id !== id && y.name === name && (l !== "depts" || y.sec === v.get("sec")) && (!loc || y.pa === pa))) throw { say: "มีชื่อนี้แล้ว" };
+    if (S.cfg[l].some((y) => !y.del && y.id !== id && y.name === name && (l !== "depts" || y.sec === v.get("sec")) && (!loc || y.pa === pa))) throw { say: "มีชื่อนี้แล้ว" };
     if (loc) {
       const top = byId("locs", pa), low = id ? Math.min(...kids(id).map((y) => y.lv)) : Infinity;
       if (inside.includes(pa)) throw { say: "ย้ายไปอยู่ใต้ตัวเองไม่ได้" };
       if (!lv || (top && lv <= top.lv)) throw { say: "ระดับต้องต่ำกว่าตัวแม่" };
       if (lv >= low) throw { say: `มีรายการลูกระดับ ${LV[low - 1]} อยู่ ต้องเลือกระดับที่สูงกว่านั้น` };
     }
-    const n = { id: id || l[0] + newId().slice(0, 7), name, ...(l === "depts" ? { sec: v.get("sec") } : {}), ...(loc ? { pa, lv } : {}), ...(v.get("hide") ? { hide: true } : {}) };
-    const arr = S.cfg[l].filter((y) => y.id !== id), pos = id && !loc ? Math.min(Math.max(+v.get("pos") || 1, 1), arr.length + 1) - 1 : arr.length;
+    // เพิ่มชื่อเดียวกับประเภทที่เคยลบ = เอาตัวเดิมกลับมา งานเก่าจึงผูกกันเหมือนเดิม
+    const old = !id && l === "types" && S.cfg.types.find((y) => y.del && y.name === name);
+    const n = { id: id || old?.id || l[0] + newId().slice(0, 7), name, ...(l === "depts" ? { sec: v.get("sec") } : {}), ...(loc ? { pa, lv } : {}), ...(v.get("hide") ? { hide: true } : {}) };
+    const arr = S.cfg[l].filter((y) => y.id !== n.id), pos = id && !loc ? Math.min(Math.max(+v.get("pos") || 1, 1), arr.length + 1) - 1 : arr.length;
     arr.splice(pos, 0, n);
     const inh = loc && S.cfg.lim[pa], nl = inh || (canLim && v.get("lim") ? v.getAll("u").sort() : null);
     let set = {};
@@ -1028,6 +1034,13 @@ async function delLoc(id) {
   await saveCfg({ locs: S.cfg.locs.filter((y) => y.id !== id), ...(S.cfg.lim[id] ? { lim: { [id]: deleteField() } } : {}) });
   toast("ลบแล้ว"); setTimeout(renderSettings, 50);
 }
+// ลบประเภทงาน = ติดป้าย del (และ hide ให้แอปรุ่นเก่าซ่อนด้วย) ชื่อยังอยู่ งานเก่าจึงแสดงได้ครบ
+async function delType(id) {
+  const x = byId("types", id); if (!x || !isAdmin()) return;
+  if (!confirm(`ลบประเภทงาน "${x.name}"?\nงานเก่ายังแสดงชื่อนี้ แต่งานใหม่จะเลือกไม่ได้`)) return;
+  await saveCfg({ types: S.cfg.types.map((y) => y.id === id ? { ...y, hide: true, del: true } : y) });
+  toast("ลบแล้ว"); setTimeout(renderSettings, 50);
+}
 async function bulkAdd(l, txt) {
   const lines = txt.split("\n").map((x) => x.trim()).filter(Boolean), mk = (k) => k[0] + newId().slice(0, 7), out = { [l]: [...S.cfg[l]] }; let n = 0;
   if (l === "depts") {
@@ -1056,7 +1069,12 @@ async function bulkAdd(l, txt) {
       line.push({ d, it });
     }
     Object.assign(out, limPatch(lim));
-  } else for (const x of lines) if (!out[l].some((y) => y.name === x)) { out[l].push({ id: mk(l), name: x.slice(0, 80) }); n++; }
+  } else for (const x of lines) {
+    const name = x.slice(0, 80), old = out[l].find((y) => y.name === name);
+    if (old && !old.del) continue;
+    if (old) out[l] = out[l].filter((y) => y !== old);
+    out[l].push({ id: old?.id || mk(l), name }); n++;
+  }
   await saveCfg(out); toast(`เพิ่ม ${n} รายการ`); setOpen = l; setTimeout(renderSettings, 0);
 }
 async function exportCsv() {

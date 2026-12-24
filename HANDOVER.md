@@ -1,4 +1,4 @@
-# GA360 — เอกสารส่งต่อ (ณ v1.21)
+# GA360 — เอกสารส่งต่อ (ณ v1.24)
 
 เว็บแอป (PWA) ติดตามงานของฝ่าย General Affairs · https://bg-ga360.github.io · Firebase project `bg-ga360` (Spark, Firestore ที่ asia-southeast3)
 
@@ -13,6 +13,7 @@
 - `users/{uid}` = `{name,email,role,dept,at}` · role: admin / head / exec / staff / pending / off · dept เป็น id ของแผนกหรือของส่วน
 - `meta/people` = `{m:{uid:{n,r,d}}}` รายชื่อย่อที่ทุกคนอ่านครั้งเดียว ต้องเขียนคู่กับ `users` เสมอ
 - `meta/config` = `{locs[],secs[],depts[],types[],meets[],domains[],lim{}}` (`types` = ประเภทงาน ถ้ายังไม่มีในฐานข้อมูลใช้ `TYPES` ในแอป) · รายการ = `{id,name,hide?}` แผนกมี `sec` · `lim[id]` = uid ที่เห็นงานของสถานที่/แผนกนั้น
+- ลบประเภทงาน (v1.24, ผู้ดูแล) = ติดป้าย `del:true` + `hide:true` บนรายการใน `types` ไม่เอาชื่อออก งานเก่าจึงแสดงได้ · เพิ่มชื่อเดิม = เอา id เดิมกลับ · ห้ามกรอง `del` ออกตอนโหลด config
 - `invites/{email}` อีเมลส่วนตัวที่ผู้ดูแลอนุญาตให้สมัคร
 - `tasks/{id}` = `t` ชื่อ `d` รายละเอียด `type loc dept urg due` (`type` ว่างหรือไม่มี = ไม่ระบุ) · `cr` คนสร้าง `by` ผู้สั่ง `to` ผู้รับผิดชอบ ("" = รอมอบหมาย) · `st` new/doing/stuck/done `why` · `open doneAt doneMon` · `meets[]` · `lim see[]` · `ph[{id,k:b|a}]` `th` รูปจิ๋ว · `cm lc` ความเห็น · `at up upBy`
 - `tasks/{id}/c` ความเห็น (`k:"c"`) และประวัติ (`k:"s"`) · `tasks/{id}/p` รูปเป็น Bytes (ด้านยาว 1280 px สูงสุด 4 รูป)
