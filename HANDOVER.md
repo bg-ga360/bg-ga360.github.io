@@ -1,4 +1,4 @@
-# GA360 — เอกสารส่งต่อ (ณ v1.26)
+# GA360 — เอกสารส่งต่อ (ณ v1.27)
 
 เว็บแอป (PWA) ติดตามงานของฝ่าย General Affairs · https://bg-ga360.github.io · Firebase project `bg-ga360` (Spark, Firestore ที่ asia-southeast3)
 
@@ -6,7 +6,7 @@
 - `app.js` แอปทั้งหมด · `styles.css` · `index.html` · `sw.js` · `version.json`
 - `firestore.rules` กฎสิทธิ์ (ฉบับ v1.25 ต้อง Publish ก่อน push แอป v1.25)
 - `vendor/heic-to-1.6.7.js` ตัวแปลง HEIC (LGPL-3.0, 3.2 MB) `openPic()` โหลดเฉพาะเมื่อเบราว์เซอร์เปิดรูปเองไม่ได้ · v1.26 แก้อาการ "เปิดรูปนี้ไม่ได้" บน Android ยังไม่ยืนยันว่ารูปต้นเหตุเป็นชนิดใด
-- `tests/` ทดสอบด้วย Playwright กับ Firebase จำลองที่บังคับใช้ `firestore.rules` จริง (`rules.js` คือตัวตีความ rules, `fs.js` คือ Firestore จำลอง) · ต้องมี python playwright + chromium + pillow + pillow-heif
+- `tests/` ทดสอบด้วย Playwright กับ Firebase จำลองที่บังคับใช้ `firestore.rules` จริง (`rules.js` คือตัวตีความ rules, `fs.js` คือ Firestore จำลอง) · ต้องมี python playwright + chromium + pillow + pillow-heif + opencv
 
 - สิทธิ์ดู (v1.7): งานที่ไม่จำกัด (`lim:false`) สมาชิกทุกบทบาทเห็นหมด รวม Staff ข้ามแผนก (เจ้าของเลือก "ตอนนี้") · สิทธิ์แก้เหมือนเดิม · แก้ rules เมื่อไรต้อง Publish ก่อน push แอป
 
@@ -53,6 +53,9 @@
 - รูปแบบวันที่จำแยกเครื่องใน localStorage `ga360.date` = en (ค่าเริ่มต้น) / th · ประวัติงานเก็บวันกำหนดเสร็จเป็น ISO แล้วแปลงตอนแสดง (`logText` อ่านข้อความไทยแบบเก่าได้ด้วย) · ช่อง `type=date` มีข้อความทับ (`.dt`)
 - ตั้งค่าสถานที่ย่อ/เปิดได้ (`shutLocs` จำเฉพาะระหว่างเปิดแอป)
 - `CHANGELOG` ยังบันทึกต่อ แต่คู่มือไม่แสดง
+
+## แชร์แอป (v1.27)
+- `#/share` เข้าจากตั้งค่า ทุกบทบาท · `APP_URL` ตายตัว และ `APP_QR` เป็นเส้น SVG สำเร็จรูปของลิงก์นั้น เปลี่ยนลิงก์ต้องสร้างใหม่ (`segno`, error M) · ชุดทดสอบถอดรหัส QR ด้วย opencv
 
 ## งานค้างอื่น
 - ลองกับผู้ใช้จริงทุกบทบาท (ทดสอบกับฐานข้อมูลจริงแล้วเฉพาะผู้ดูแล) · อีเมลยืนยันเข้า Junk

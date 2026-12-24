@@ -9,9 +9,10 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 
-const APP_VERSION = "1.26";
+const APP_VERSION = "1.27";
 // บันทึกเวอร์ชันสำหรับผู้พัฒนา ไม่แสดงในแอป
 const CHANGELOG = [
+  ["1.27", "หน้าแชร์แอปให้เพื่อน มีลิงก์และ QR Code"],
   ["1.26", "แนบรูป HEIC และรูปขนาดใหญ่จากมือถือได้ ถ้าเปิดไม่ได้จะบอกชนิดและขนาดไฟล์"],
   ["1.25", "ทุกคนเพิ่มประเภทงานใหม่ได้จากหน้าตั้งค่า (แก้ไขและลบยังเป็นของผู้ดูแล)"],
   ["1.24", "ปุ่มลบประเภทงานในหน้าตั้งค่า (เฉพาะผู้ดูแล) งานเก่ายังแสดงชื่อประเภทเดิม"],
@@ -68,6 +69,7 @@ const HELP = [
     <li>งานที่ลบไปอยู่ที่ <b>ตั้งค่า → 🗑️ ถังขยะ</b> พร้อมรูปและความเห็น กด <b>กู้คืน</b> เพื่อเอากลับมาได้ภายใน 30 วัน</li>
     <li>ครบ 30 วันแล้วลบถาวร โดยแอปลบให้ตอนที่ผู้ดูแลคนใดคนหนึ่งเปิดแอป</li>
     <li><b>ล้างถังขยะ</b> = ลบถาวรทุกงานในถังทันที ถาม 2 ครั้งเช่นกัน และกู้คืนไม่ได้</li></ul>`],
+  ["แชร์แอปให้เพื่อน", `<p>ไปที่ <b>ตั้งค่า → 📲 แชร์แอปให้เพื่อน</b> ให้เพื่อนใช้กล้องมือถือสแกน <b>QR Code</b> หรือกด <b>คัดลอกลิงก์</b> / <b>ส่งไป LINE</b> · เพื่อนต้องสมัครและรอผู้ดูแลอนุมัติก่อนจึงเห็นงาน</p>`],
   ["ใช้คู่กับ LINE", `<p>คุยและส่งรูปใน LINE ได้ตามปกติ แต่ <b>งานที่ต้องตาม ต้องอยู่ในแอป</b> เปิดงานแล้วกด <b>แชร์ไป LINE</b> เพื่อส่งสรุปพร้อมลิงก์เข้ากลุ่ม งานที่มี 🔒 แชร์ไม่ได้</p>`],
   ["ประชุม", `<p>เมนู <b>ประชุม</b> เลือกชื่อการประชุม จะเห็นงานติดปัญหาและเลยกำหนดก่อน ตามด้วยงานค้าง และงานที่เสร็จใน 7 วัน</p>`],
   ["เพิ่มประเภทงาน (ทุกคน)", `<p>ไปที่ <b>ตั้งค่า → ประเภทงาน → เพิ่มประเภทงาน</b> พิมพ์ชื่อแล้วบันทึก ทุกคนเลือกใช้ได้ทันที · แก้ชื่อ ซ่อน หรือลบ ให้แจ้งผู้ดูแล</p>`],
@@ -913,7 +915,7 @@ function renderSettings() {
       ${sec("mail", "อีเมลที่สมัครได้", `<form id="dm"><label for="dx">โดเมนอีเมลบริษัท (บรรทัดละ 1 โดเมน ไม่ต้องใส่ @)</label><textarea id="dx" rows="3">${esc(S.cfg.domains.join("\n"))}</textarea><button class="btn pri">บันทึกโดเมน</button></form>
         <form id="iv"><label for="ie">เพิ่มอีเมลส่วนตัวของคนที่ไม่มีอีเมลบริษัท</label><input id="ie" type="email" required><button class="btn">เพิ่มอีเมล</button></form><div id="il"></div>`)}
       ${sec("exp", "Export ข้อมูล", `<p>งานทั้งหมดเป็นไฟล์ CSV เปิดด้วย Excel ได้ ไม่รวมรูป</p><button class="btn pri" id="ex">Export งานทั้งหมด</button>`)}` : listSec("types")}
-    ${isAdmin() ? `<a class="card menulink" href="#/trash">🗑️ ถังขยะ${S.trash.length ? ` (${S.trash.length})` : ""}</a>` : ""}<a class="card menulink" href="#/help">คู่มือการใช้งาน</a>`;
+    ${isAdmin() ? `<a class="card menulink" href="#/trash">🗑️ ถังขยะ${S.trash.length ? ` (${S.trash.length})` : ""}</a>` : ""}<a class="card menulink" href="#/share">📲 แชร์แอปให้เพื่อน</a><a class="card menulink" href="#/help">คู่มือการใช้งาน</a>`;
   $("#out").onclick = logout;
   $("#chk").onclick = (e) => checkNow(e.target);
   view.querySelectorAll("[data-df]").forEach((b) => b.onclick = () => {
@@ -1126,6 +1128,20 @@ function renderWait() {
   $("#out").onclick = logout; if (no) $("#re").onclick = () => { tried = false; stopData(); startMe(); };
 }
 
+// ---------- แชร์แอป ----------
+// ลิงก์ตายตัว จึงเก็บ QR เป็นเส้นสำเร็จรูป ไม่ต้องโหลดตัวสร้าง QR · ถ้าเปลี่ยนลิงก์ต้องสร้าง APP_QR ใหม่
+const APP_URL = "https://bg-ga360.github.io/?openExternalBrowser=1"; // พารามิเตอร์นี้ให้ LINE เปิดด้วยเบราว์เซอร์ของเครื่อง จะได้ติดตั้งแอปได้
+const APP_QR = "M0 0h7v1h-7zM8 0h3v1h-3zM12 0h1v1h-1zM15 0h3v1h-3zM22 0h3v1h-3zM26 0h7v1h-7zM0 1h1v1h-1zM6 1h1v1h-1zM10 1h1v1h-1zM12 1h1v1h-1zM16 1h2v1h-2zM19 1h3v1h-3zM26 1h1v1h-1zM32 1h1v1h-1zM0 2h1v1h-1zM2 2h3v1h-3zM6 2h1v1h-1zM13 2h1v1h-1zM21 2h1v1h-1zM23 2h1v1h-1zM26 2h1v1h-1zM28 2h3v1h-3zM32 2h1v1h-1zM0 3h1v1h-1zM2 3h3v1h-3zM6 3h1v1h-1zM8 3h5v1h-5zM14 3h1v1h-1zM17 3h4v1h-4zM23 3h2v1h-2zM26 3h1v1h-1zM28 3h3v1h-3zM32 3h1v1h-1zM0 4h1v1h-1zM2 4h3v1h-3zM6 4h1v1h-1zM8 4h1v1h-1zM13 4h2v1h-2zM18 4h3v1h-3zM23 4h1v1h-1zM26 4h1v1h-1zM28 4h3v1h-3zM32 4h1v1h-1zM0 5h1v1h-1zM6 5h1v1h-1zM8 5h1v1h-1zM10 5h2v1h-2zM13 5h2v1h-2zM16 5h1v1h-1zM19 5h1v1h-1zM21 5h1v1h-1zM26 5h1v1h-1zM32 5h1v1h-1zM0 6h7v1h-7zM8 6h1v1h-1zM10 6h1v1h-1zM12 6h1v1h-1zM14 6h1v1h-1zM16 6h1v1h-1zM18 6h1v1h-1zM20 6h1v1h-1zM22 6h1v1h-1zM24 6h1v1h-1zM26 6h7v1h-7zM8 7h3v1h-3zM15 7h4v1h-4zM21 7h1v1h-1zM24 7h1v1h-1zM0 8h1v1h-1zM4 8h1v1h-1zM6 8h7v1h-7zM17 8h1v1h-1zM19 8h3v1h-3zM24 8h6v1h-6zM32 8h1v1h-1zM2 9h2v1h-2zM8 9h1v1h-1zM11 9h1v1h-1zM13 9h4v1h-4zM18 9h1v1h-1zM22 9h2v1h-2zM25 9h1v1h-1zM29 9h2v1h-2zM2 10h5v1h-5zM9 10h1v1h-1zM15 10h1v1h-1zM17 10h1v1h-1zM21 10h1v1h-1zM23 10h2v1h-2zM29 10h1v1h-1zM31 10h1v1h-1zM4 11h1v1h-1zM7 11h1v1h-1zM14 11h1v1h-1zM17 11h2v1h-2zM20 11h2v1h-2zM24 11h2v1h-2zM31 11h1v1h-1zM2 12h1v1h-1zM4 12h4v1h-4zM9 12h2v1h-2zM12 12h4v1h-4zM18 12h5v1h-5zM26 12h1v1h-1zM28 12h2v1h-2zM32 12h1v1h-1zM3 13h1v1h-1zM9 13h1v1h-1zM11 13h1v1h-1zM13 13h1v1h-1zM16 13h1v1h-1zM19 13h1v1h-1zM22 13h2v1h-2zM25 13h1v1h-1zM27 13h1v1h-1zM2 14h3v1h-3zM6 14h2v1h-2zM11 14h1v1h-1zM13 14h1v1h-1zM16 14h1v1h-1zM19 14h1v1h-1zM23 14h5v1h-5zM29 14h1v1h-1zM31 14h1v1h-1zM1 15h1v1h-1zM3 15h1v1h-1zM7 15h2v1h-2zM10 15h2v1h-2zM17 15h1v1h-1zM19 15h4v1h-4zM24 15h3v1h-3zM0 16h1v1h-1zM3 16h5v1h-5zM9 16h1v1h-1zM11 16h1v1h-1zM13 16h1v1h-1zM15 16h4v1h-4zM21 16h1v1h-1zM23 16h2v1h-2zM26 16h1v1h-1zM28 16h2v1h-2zM31 16h1v1h-1zM7 17h1v1h-1zM9 17h1v1h-1zM15 17h1v1h-1zM17 17h2v1h-2zM22 17h2v1h-2zM25 17h1v1h-1zM29 17h4v1h-4zM0 18h2v1h-2zM5 18h2v1h-2zM9 18h2v1h-2zM12 18h1v1h-1zM14 18h2v1h-2zM18 18h1v1h-1zM20 18h1v1h-1zM22 18h6v1h-6zM29 18h1v1h-1zM31 18h1v1h-1zM2 19h1v1h-1zM4 19h2v1h-2zM7 19h2v1h-2zM11 19h4v1h-4zM21 19h4v1h-4zM27 19h1v1h-1zM32 19h1v1h-1zM2 20h1v1h-1zM6 20h1v1h-1zM10 20h1v1h-1zM13 20h1v1h-1zM15 20h2v1h-2zM20 20h2v1h-2zM23 20h2v1h-2zM26 20h1v1h-1zM28 20h2v1h-2zM0 21h3v1h-3zM4 21h2v1h-2zM7 21h1v1h-1zM9 21h1v1h-1zM12 21h1v1h-1zM17 21h4v1h-4zM22 21h2v1h-2zM25 21h3v1h-3zM29 21h3v1h-3zM6 22h2v1h-2zM11 22h1v1h-1zM14 22h2v1h-2zM18 22h1v1h-1zM21 22h3v1h-3zM27 22h1v1h-1zM29 22h1v1h-1zM31 22h1v1h-1zM4 23h2v1h-2zM7 23h3v1h-3zM11 23h2v1h-2zM14 23h4v1h-4zM21 23h2v1h-2zM26 23h3v1h-3zM31 23h1v1h-1zM0 24h9v1h-9zM14 24h1v1h-1zM17 24h1v1h-1zM19 24h3v1h-3zM24 24h5v1h-5zM31 24h2v1h-2zM8 25h2v1h-2zM11 25h1v1h-1zM14 25h2v1h-2zM18 25h1v1h-1zM21 25h1v1h-1zM24 25h1v1h-1zM28 25h1v1h-1zM30 25h2v1h-2zM0 26h7v1h-7zM8 26h1v1h-1zM12 26h1v1h-1zM15 26h1v1h-1zM17 26h1v1h-1zM20 26h2v1h-2zM24 26h1v1h-1zM26 26h1v1h-1zM28 26h2v1h-2zM31 26h1v1h-1zM0 27h1v1h-1zM6 27h1v1h-1zM9 27h2v1h-2zM17 27h5v1h-5zM23 27h2v1h-2zM28 27h1v1h-1zM31 27h1v1h-1zM0 28h1v1h-1zM2 28h3v1h-3zM6 28h1v1h-1zM8 28h1v1h-1zM13 28h1v1h-1zM15 28h1v1h-1zM18 28h4v1h-4zM24 28h6v1h-6zM32 28h1v1h-1zM0 29h1v1h-1zM2 29h3v1h-3zM6 29h1v1h-1zM10 29h5v1h-5zM16 29h2v1h-2zM19 29h5v1h-5zM26 29h5v1h-5zM0 30h1v1h-1zM2 30h3v1h-3zM6 30h1v1h-1zM11 30h2v1h-2zM14 30h1v1h-1zM16 30h2v1h-2zM20 30h1v1h-1zM26 30h3v1h-3zM0 31h1v1h-1zM6 31h1v1h-1zM9 31h1v1h-1zM14 31h1v1h-1zM17 31h2v1h-2zM21 31h2v1h-2zM24 31h1v1h-1zM0 32h7v1h-7zM8 32h2v1h-2zM12 32h4v1h-4zM17 32h1v1h-1zM19 32h7v1h-7zM29 32h1v1h-1zM32 32h1v1h-1z";
+function renderShare() {
+  view.innerHTML = `<section class="card auth share"><h2>แชร์แอปให้เพื่อน</h2>
+    <svg class="qr" viewBox="-4 -4 41 41" role="img" aria-label="QR Code ลิงก์แอป GA360" shape-rendering="crispEdges"><path fill="#fff" d="M-4-4h41v41h-41z"/><path d="${APP_QR}"/></svg>
+    <p>สแกนด้วยกล้องมือถือ</p><p class="sub">${APP_URL}</p>
+    <button class="btn pri" id="scp">คัดลอกลิงก์</button><button class="btn" id="sln">ส่งไป LINE</button>
+    <p class="note">เพื่อนต้องสมัครด้วยอีเมลบริษัท แล้วรอผู้ดูแลอนุมัติ</p><a href="#/settings">กลับ</a></section>`;
+  $("#scp").onclick = () => navigator.clipboard.writeText(APP_URL).then(() => toast("คัดลอกลิงก์แล้ว"), () => toast("คัดลอกไม่ได้ในเบราว์เซอร์นี้"));
+  $("#sln").onclick = () => window.open("https://line.me/R/share?text=" + encodeURIComponent(`GA360 ติดตามงาน\n${APP_URL}`), "_blank", "noopener");
+}
+
 function renderHelp() {
   view.innerHTML = `<section class="card"><h2>คู่มือ</h2>${HELP.map(([t, h]) => `<h3>${t}</h3>${h}`).join("")}
     <a href="#/">กลับ</a></section>`;
@@ -1159,6 +1175,7 @@ function route() {
   if (S.me === undefined) { if (!S.err) startMe(); return loading(); }
   if (!ROLES[S.me?.role]) return renderWait();
   if (!S.cfg || !S.qs.length) return loading();
+  if (h === "#/share") return renderShare();
   if (h.startsWith("#/t/")) return openTask(h.slice(4));
   if (h.startsWith("#/edit/")) return renderForm(h.slice(7));
   if (h === "#/new" && S.me.role !== "exec") return renderForm();

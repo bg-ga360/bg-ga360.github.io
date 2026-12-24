@@ -301,5 +301,10 @@ try:
     attach("bad.jpg"); g.wait_for_timeout(500); ck("ไฟล์เสียบอกชนิดและขนาด","เปิดรูปนี้ไม่ได้ (JPEG 0.0 MB)" in g.inner_text("#toast") and not g.query_selector("#np img"))
     g.evaluate("()=>{window.__d=Image.prototype.decode;Image.prototype.decode=()=>Promise.reject(new Error('mem'))}"); attach("pic.jpg"); g.wait_for_selector("#np img"); g.evaluate("()=>{Image.prototype.decode=window.__d}")
     ck("เปิดปกติไม่ไหวใช้วิธีย่อระหว่างเปิด",g.evaluate(PX)[:2]==[1280,960]); go("#/")
+    # ---------- v1.27 แชร์แอป ----------
+    g.context.grant_permissions(["clipboard-read","clipboard-write"]); go("#/settings"); g.click("a[href='#/share']"); g.wait_for_selector("svg.qr")
+    g.click("#scp"); g.wait_for_timeout(200); link=g.evaluate("navigator.clipboard.readText()"); ck("คัดลอกลิงก์แอป",link=="https://bg-ga360.github.io/?openExternalBrowser=1")
+    g.evaluate("scrollTo(0,0)"); g.wait_for_timeout(100); g.screenshot(path="qr.png")
+    import cv2; ck("QR สแกนได้ตรงลิงก์",cv2.QRCodeDetector().detectAndDecode(cv2.imread("qr.png"))[0]==link)
     print("errs",errs); b.close()
 finally: srv.kill()
