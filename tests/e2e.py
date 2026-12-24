@@ -211,14 +211,38 @@ try:
     if not g.is_visible("#ex"): g.click("[data-k=exp] summary")
     with g.expect_download() as d: g.click("#ex")
     d.value.save_as("o.csv"); ck("Export",open("o.csv",encoding="utf-8-sig").read().count("\n")==5 and "งานประปา" in open("o.csv",encoding="utf-8-sig").read() and "HO › สาขา ก › อาคาร ก" in open("o.csv",encoding="utf-8-sig").read() and "Jan 2026" in open("o.csv",encoding="utf-8-sig").read()); g.screenshot(path="s6.png",full_page=True)
-    go("#/t/"+T); g.wait_for_selector("article"); g.click("#rm"); g.wait_for_timeout(500); ck("ลบงานหมดรูปและความเห็น",not [k for k in g.evaluate("Object.keys(__fs.load())") if T in k])
+    # ---------- v1.19 ปุ่มบนการ์ดและถังขยะ ----------
+    raw=lambda i: g.evaluate("i=>__fs.load()['tasks/'+i]",i)
+    left=lambda i: [k for k in g.evaluate("Object.keys(__fs.load())") if i in k]
+    def twice(): g.click("dialog [data-yes]"); g.wait_for_selector("dialog >> text=ครั้งที่ 2"); g.click("dialog [data-yes]"); g.wait_for_selector("dialog",state="detached"); g.wait_for_timeout(300)
+    go("#/"); g.wait_for_timeout(200); tb=f"[data-trash='{T4}']"
+    ck("การ์ดมีดินสอและถังขยะ",g.is_visible(tb) and g.is_visible(f".ibs a[href='#/edit/{T4}']")); g.screenshot(path="s30.png")
+    g.click(tb); g.wait_for_selector("dialog"); g.screenshot(path="s31.png"); g.click("dialog [data-no]"); g.wait_for_timeout(200); ck("ยกเลิกครั้งแรก งานยังอยู่","delAt" not in raw(T4))
+    g.click(tb); bb=g.locator("dialog [data-yes]").bounding_box(); xy=(bb["x"]+bb["width"]/2,bb["y"]+bb["height"]/2); g.mouse.click(*xy); g.wait_for_timeout(100); g.screenshot(path="s32.png"); g.mouse.click(*xy); g.wait_for_timeout(300); ck("แตะซ้ำที่เดิมไม่ลบ","delAt" not in raw(T4) and g.locator("dialog").count()==0)
+    g.click(tb); twice(); ck("ลบแล้วหายจากรายการ แต่ข้อมูลยังอยู่","ตัดหญ้า" not in g.inner_text("#list") and raw(T4)["delBy"]=="u_boss")
+    go("#/meet"); g.wait_for_timeout(200); ck("หน้าประชุมไม่นับงานในถังขยะ","ตัดหญ้า" not in g.inner_text("#view"))
+    go("#/t/"+T); g.wait_for_selector("article"); g.click("#rm"); twice(); go("#/"); g.click("[data-st=done]"); g.wait_for_timeout(300); ck("ลบงานที่เสร็จจากหน้ารายละเอียด","ท่อรั่ว" not in g.inner_text("#list")); g.click("[data-st=open]")
+    go("#/settings"); ck("เมนูถังขยะบอกจำนวน","ถังขยะ (2)" in g.inner_text("#view")); g.screenshot(path="s33.png",full_page=True)
+    g.click("a[href='#/trash']"); g.wait_for_selector("#ct"); g.screenshot(path="s34.png"); ck("หน้าถังขยะ","ตัดหญ้า" in g.inner_text("#view") and "อีก 30 วัน" in g.inner_text("#view"))
+    go("#/t/"+T4); g.wait_for_selector("#rs"); ck("งานในถังขยะดูได้อย่างเดียว",g.locator("[data-s]").count()==0 and g.locator("#cx").count()==0 and g.locator("#rm").count()==0); g.screenshot(path="s35.png",full_page=True)
+    login("s3"); ck("คนอื่นไม่เห็นงานในถังขยะ และไม่มีปุ่มลบ","ตัดหญ้า" not in g.inner_text("#view") and g.locator("[data-trash]").count()==0); go("#/t/"+T4); g.wait_for_selector("text=งานนี้ถูกลบแล้ว"); go("#/trash"); ck("คนอื่นเปิดถังขยะไม่ได้",g.locator("[data-rs]").count()==0)
+    login("ha"); ck("หัวหน้ามีดินสอ ไม่มีถังขยะ",g.locator(".ibs a").count()>0 and g.locator("[data-trash]").count()==0)
+    login("ex"); ck("ผู้บริหารไม่มีปุ่มบนการ์ด",g.locator(".ib").count()==0)
+    login("boss"); go("#/trash"); g.click(f"[data-rs='{T4}']"); g.wait_for_timeout(300); ck("กู้คืนได้","delAt" not in raw(T4) and "delBy" not in raw(T4)); go("#/"); g.wait_for_timeout(200); ck("กู้คืนแล้วกลับมาในรายการ","ตัดหญ้า" in g.inner_text("#list"))
+    AGE="([i,d,log])=>{const b=JSON.parse(localStorage.getItem('__db')),t=b['tasks/'+i],n=Date.now()-d*864e5;if(log)Object.keys(b).filter(k=>k.startsWith('tasks/'+i+'/c/')&&b[k].at===t.delAt).forEach(k=>b[k].at=n);t.delAt=n;localStorage.setItem('__db',JSON.stringify(b))}"
+    g.evaluate(AGE,[T,29,True]); login("boss"); g.wait_for_timeout(400); ck("ยังไม่ครบ 30 วันไม่ลบ",len(left(T))>1)
+    g.evaluate(AGE,[T,31,False]); login("boss"); g.wait_for_timeout(400); ck("วันลบที่ไม่ตรงประวัติไม่ลบเอง",len(left(T))>1)
+    go("#/trash"); g.click(f"[data-rs='{T}']"); g.wait_for_timeout(300); go("#/t/"+T); g.wait_for_selector("#rm"); g.click("#rm"); twice()
+    g.evaluate(AGE,[T,31,True]); login("s3"); g.wait_for_timeout(300); ck("คนอื่นเปิดแอปไม่ลบ",len(left(T))>1); login("boss"); g.wait_for_timeout(500); ck("ครบ 30 วันลบถาวรพร้อมรูปและความเห็น",left(T)==[])
+    go("#/"); g.wait_for_timeout(200); g.click(f"[data-trash='{T3}']"); twice(); go("#/trash"); g.click("#ct"); g.wait_for_selector("dialog"); g.click("dialog [data-yes]"); g.click("dialog [data-no]"); g.wait_for_timeout(200); ck("ล้างถังขยะยกเลิกครั้งที่สองได้",len(left(T3))>1)
+    g.click("#ct"); twice(); ck("ล้างถังขยะลบถาวร งานอื่นยังอยู่",left(T3)==[] and len(left(T4))>1 and "ถังขยะว่าง" in g.inner_text("#view"))
     g.set_viewport_size({"width":1280,"height":800}); go("#/"); g.wait_for_timeout(200); g.screenshot(path="s7.png")
-    for h in ("#/","#/mine","#/meet","#/new","#/settings"):
+    for h in ("#/","#/mine","#/meet","#/new","#/settings","#/trash"):
         g.set_viewport_size({"width":360,"height":740}); go(h); w=g.evaluate("document.documentElement.scrollWidth"); 
         if w>360: ck("ล้นจอ "+h+str(w),False)
     go("#/settings"); ck("ชื่อผู้ใช้ด้านบน",g.is_visible("#me") and g.inner_text("#me")!="" and g.inner_text("#me") in g.inner_text("#view"))
     ck("วันที่บนหัวแอป",str(__import__("datetime").date.today().year) in g.inner_text("#date") and g.inner_text("#date").isascii() and g.locator(".helpbtn").count()==0); g.screenshot(path="s15.png",full_page=True)
-    g.click(".menulink"); g.wait_for_timeout(200); ck("เปิดคู่มือจากตั้งค่า","คู่มือ" in g.inner_text("#view h2")); ck("คู่มือไม่แสดงประวัติเวอร์ชัน","ประวัติการแก้ไข" not in g.inner_text("#view")); go("#/settings")
+    g.click(".menulink[href='#/help']"); g.wait_for_timeout(200); ck("เปิดคู่มือจากตั้งค่า","คู่มือ" in g.inner_text("#view h2")); ck("คู่มือไม่แสดงประวัติเวอร์ชัน","ประวัติการแก้ไข" not in g.inner_text("#view")); go("#/settings")
     # ---------- v1.15 รูปแบบวันที่ และย่อ/เปิดลำดับชั้น ----------
     g.click("[data-k=locs] summary") if not g.is_visible("[data-ed='locs|']") else None
     n=g.locator("[data-k=locs] .it").count(); g.click("[data-all='0']"); g.wait_for_timeout(150); m=g.locator("[data-k=locs] .it").count()

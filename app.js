@@ -9,9 +9,10 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 
-const APP_VERSION = "1.18";
+const APP_VERSION = "1.19";
 // บันทึกเวอร์ชันสำหรับผู้พัฒนา ไม่แสดงในแอป
 const CHANGELOG = [
+  ["1.19", "ปุ่มแก้ไข (ดินสอ) และลบ (ถังขยะ) บนการ์ดงาน ยืนยัน 2 ครั้งก่อนลบ งานที่ลบอยู่ในถังขยะ 30 วัน กู้คืนหรือล้างถังขยะได้"],
   ["1.18", "กระดิ่งแจ้งเตือนบนหัวแอป เมื่อมีคนมอบหมายงานให้ หรือมีความเห็นใหม่ในงานที่รับผิดชอบ"],
   ["1.17", "ปุ่มตัวกรองเป็นรูปกรวย ติดสีเมื่อกรองอยู่"],
   ["1.16", "ปุ่มตัวกรองอยู่บรรทัดเดียวกับช่องค้นหา มีไอคอนกรวยเมื่อกรองอยู่ สีบอกชั้นที่กำลังเลือก และปุ่มปิดถอยทีละชั้น"],
@@ -42,7 +43,7 @@ const HELP = [
   ["แจ้งเตือน 🔔", `<ul><li>กระดิ่งอยู่หลังชื่อคุณบนแถบด้านบน <b>ตัวเลข</b> = เรื่องที่ยังไม่ได้อ่าน</li><li>เตือนเมื่อ <b>มีคนมอบหมายงานให้</b> หรือ <b>มีคนเขียนความเห็น</b> ในงานที่คุณรับผิดชอบ (สิ่งที่คุณทำเองไม่เตือน)</li><li>แตะกระดิ่ง แล้วแตะรายการเพื่อเปิดงาน ถ้าเป็นความเห็น จอจะเลื่อนไปที่ความเห็นให้ และความเห็นใหม่จะมีพื้นสีฟ้า</li><li>เปิดงานแล้วถือว่าอ่านแล้ว · จำแยกแต่ละเครื่อง</li><li>ตัวเลขขึ้นเมื่อเปิดแอปอยู่หรือเปิดเข้ามา <b>ยังไม่เด้งเตือนบนหน้าจอมือถือตอนปิดแอป</b> · นับเฉพาะงานที่ยังไม่เสร็จ</li></ul>`],
   ["เปิดข้อมูลไม่ได้", `<p>กด <b>ลองอีกครั้ง</b> ถ้ายังไม่ได้ให้ออกจากระบบแล้วเข้าใหม่</p>`],
   ["ติดตั้งบนมือถือ", `<ul><li><b>Android:</b> เปิดด้วย Chrome กดจุด 3 จุด → เพิ่มลงในหน้าจอหลัก (บางเครื่องชื่อ Install and create shortcut) → Install ถ้าไอคอนไม่ขึ้น ให้เลือก Create shortcut แทน</li><li><b>iPhone:</b> เปิดด้วย Safari กดปุ่มแชร์ → เพิ่มไปยังหน้าจอโฮม</li></ul><p>ถ้าแอปเปลี่ยนสีแล้ว แต่แถบขอบจอล่างหรือไอคอนยังเป็นสีเดิม ให้ถอนแอปออกแล้วเพิ่มใหม่ ข้อมูลไม่หาย</p>`],
-  ["บทบาท", `<ul><li><b>ผู้ดูแล:</b> ทำได้ทุกอย่าง อนุมัติคนเข้า ตั้งค่า และลบงาน</li>
+  ["บทบาท", `<ul><li><b>ผู้ดูแล:</b> ทำได้ทุกอย่าง อนุมัติคนเข้า ตั้งค่า ลบและกู้คืนงาน</li>
     <li><b>หัวหน้า:</b> สร้างและมอบงาน แก้ได้เฉพาะงานที่ตัวเองสร้าง สั่ง หรือรับผิดชอบ และงานที่ยังรอมอบหมาย</li>
     <li><b>ผู้บริหาร:</b> ดูและให้ความเห็น แต่แก้งานไม่ได้</li>
     <li><b>Staff:</b> สร้างงาน เห็นงานทุกแผนก แก้ได้เฉพาะงานที่ตัวเองรับผิดชอบ หรืองานที่สร้างแล้วยังไม่มีคนรับ</li></ul>
@@ -55,13 +56,18 @@ const HELP = [
     <li><b>สถานที่:</b> ติ๊กตัวแม่ = รวมรายการย่อยทั้งหมด · กด ▸ เพื่อเปิดดูรายการย่อย · เครื่องจะจำที่เลือกไว้</li><li><b>ส่วน/แผนก:</b> ติ๊กส่วน = รวมทุกแผนกในส่วนนั้น</li><li>กด <b>เฉพาะงานด่วน</b> เพื่อดูแต่งานด่วน</li></ul>`],
   ["อัปเดตงาน", `<ul><li>เปิดงาน แล้วกดสถานะ ยังไม่เริ่ม / กำลังทำ / ติดปัญหา / เสร็จ</li><li>ติดปัญหาต้องบอกว่าติดอะไรอยู่ 1 บรรทัด</li>
     <li>แนบรูปก่อนและหลังรวมกันไม่เกิน 4 รูป แอปย่อให้เอง รูปต้นฉบับยังอยู่ในมือถือ</li><li>เลยกำหนด แอปคำนวณให้</li></ul>`],
+  ["แก้ไข ลบ และกู้คืนงาน", `<ul><li>บนการ์ดงาน แตะ <b>✏️</b> เพื่อแก้ไข (เห็นเฉพาะงานที่คุณมีสิทธิ์แก้) · แตะ <b>🗑️</b> เพื่อลบ (เฉพาะผู้ดูแล)</li>
+    <li>ก่อนลบแอปถาม <b>2 ครั้ง</b> ปุ่มครั้งที่สองสลับที่กัน กันแตะซ้ำโดยไม่ตั้งใจ</li>
+    <li>งานที่ลบไปอยู่ที่ <b>ตั้งค่า → 🗑️ ถังขยะ</b> พร้อมรูปและความเห็น กด <b>กู้คืน</b> เพื่อเอากลับมาได้ภายใน 30 วัน</li>
+    <li>ครบ 30 วันแล้วลบถาวร โดยแอปลบให้ตอนที่ผู้ดูแลคนใดคนหนึ่งเปิดแอป</li>
+    <li><b>ล้างถังขยะ</b> = ลบถาวรทุกงานในถังทันที ถาม 2 ครั้งเช่นกัน และกู้คืนไม่ได้</li></ul>`],
   ["ใช้คู่กับ LINE", `<p>คุยและส่งรูปใน LINE ได้ตามปกติ แต่ <b>งานที่ต้องตาม ต้องอยู่ในแอป</b> เปิดงานแล้วกด <b>แชร์ไป LINE</b> เพื่อส่งสรุปพร้อมลิงก์เข้ากลุ่ม งานที่มี 🔒 แชร์ไม่ได้</p>`],
   ["ประชุม", `<p>เมนู <b>ประชุม</b> เลือกชื่อการประชุม จะเห็นงานติดปัญหาและเลยกำหนดก่อน ตามด้วยงานค้าง และงานที่เสร็จใน 7 วัน</p>`],
   ["ตั้งค่า (ผู้ดูแล)", `<ul><li>อนุมัติคน เลือกบทบาทและแผนก</li><li>แก้สถานที่ ส่วน แผนก ประเภทงาน การประชุม และโดเมนอีเมล · รายการที่เลิกใช้ให้ <b>ซ่อน</b> งานเก่าจะไม่หาย</li><li><b>สถานที่ 5 ระดับ:</b> Area › สาขา › อาคาร › จุดย่อย › ห้อง ข้ามระดับได้ เช่น Area › อาคาร · กด <b>＋</b> ท้ายรายการเพื่อเพิ่มข้างใต้ · กดแก้ไขเพื่อย้ายไปใต้ที่อื่น งานเดิมตามไปเอง</li>
     <li>เพิ่มหลายที่พร้อมกัน ใช้ - บอกความลึก เช่น บรรทัด "เหนือ" ตามด้วย "- สาขา 1" และ "-- อาคาร A"</li>
     <li>กด ▾ หน้าชื่อเพื่อย่อรายการย่อย ▸ เพื่อเปิด หรือกด <b>ย่อทั้งหมด</b> / <b>เปิดทั้งหมด</b></li>
     <li>สถานที่เรียงตามตัวอักษรให้เอง · <b>ซ่อน</b> ตัวแม่ = ซ่อนรายการย่อยทั้งหมด · <b>ลบ</b> ได้ถ้าไม่มีงานใช้และไม่มีรายการย่อย</li>
-    <li><b>จำกัดคนเห็น:</b> เลือกคนที่เห็นงานของสถานที่หรือแผนกนั้น คนอื่นไม่เห็นเลย ยกเว้นผู้ดูแล · ตั้งที่สถานที่ไหน รายการย่อยข้างใต้ใช้รายชื่อเดียวกันหมด แก้ได้ที่ตัวแม่</li><li>Export เป็นไฟล์ CSV เปิดด้วย Excel ได้ (ไม่มีรูป) ควรทำเดือนละครั้งเพื่อสำรองข้อมูล</li></ul>`],
+    <li><b>จำกัดคนเห็น:</b> เลือกคนที่เห็นงานของสถานที่หรือแผนกนั้น คนอื่นไม่เห็นเลย ยกเว้นผู้ดูแล · ตั้งที่สถานที่ไหน รายการย่อยข้างใต้ใช้รายชื่อเดียวกันหมด แก้ได้ที่ตัวแม่</li><li>Export เป็นไฟล์ CSV เปิดด้วย Excel ได้ (ไม่มีรูป และไม่รวมงานในถังขยะ) ควรทำเดือนละครั้งเพื่อสำรองข้อมูล</li></ul>`],
 ];
 const ROLES = { admin: "ผู้ดูแล", head: "หัวหน้า", exec: "ผู้บริหาร", staff: "Staff" };
 const ST = { new: "ยังไม่เริ่ม", doing: "กำลังทำ", stuck: "ติดปัญหา", done: "เสร็จ" };
@@ -192,7 +198,7 @@ async function logout() {
 // ---------- ข้อมูล ----------
 // me = users/{uid} · cfg = meta/config · ppl = meta/people.m · qs = งานจากแต่ละ query · done = งานที่เสร็จแยกตามเดือน
 function savedLocs() { try { const v = JSON.parse(localStorage.getItem("ga360.loc")); return Array.isArray(v) ? v : []; } catch { return []; } }
-const S = { me: undefined, cfg: null, ppl: {}, qs: [], done: {}, pend: [], err: "",
+const S = { me: undefined, cfg: null, ppl: {}, qs: [], done: {}, pend: [], trash: [], err: "",
   f: { st: "open", loc: savedLocs(), type: [], dept: [], to: [], box: false, panel: "", open: new Set(), txt: "", urg: false }, mine: "to", meet: "" };
 let starting = false, tried = false, unMe = null, unData = [], dataKey = "";
 const D = (...p) => doc(db, ...p);
@@ -200,7 +206,7 @@ const uid = () => user.uid;
 const isAdmin = () => S.me?.role === "admin";
 const lower = (s) => String(s || "").trim().toLowerCase();
 
-function stopData() { unMe?.(); unMe = null; unData.forEach((f) => f()); unData = []; dataKey = ""; Object.assign(S, { me: undefined, cfg: null, ppl: {}, qs: [], done: {}, pend: [], err: "" }); }
+function stopData() { unMe?.(); unMe = null; unData.forEach((f) => f()); unData = []; dataKey = ""; Object.assign(S, { me: undefined, cfg: null, ppl: {}, qs: [], done: {}, pend: [], trash: [], err: "" }); purged = ""; }
 
 async function startMe() {
   if (unMe || starting) return;
@@ -251,16 +257,20 @@ function startData() {
     unData.push(onSnapshot(q, (s) => { if (s.docChanges().some((c) => c.type === "removed")) S.done = {}; S.qs[i] = new Map(s.docs.map((d) => [d.id, { id: d.id, ...d.data() }])); soft(); }, bad));
   });
   if (isAdmin()) unData.push(onSnapshot(query(collection(db, "users"), where("role", "==", "pending")), (s) => { S.pend = s.docs.map((d) => ({ id: d.id, ...d.data() })); soft(); }, bad));
+  if (isAdmin()) {
+    unData.push(onSnapshot(query(collection(db, "tasks"), where("delAt", ">", 0)), (s) => { S.trash = s.docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => b.delAt - a.delAt); S.done = {}; soft(); }, bad));
+    purgeTrash();
+  } else S.trash = [];
   route();
 }
 
-const openTasks = () => { const m = new Map(); S.qs.forEach((q) => q?.forEach((t, id) => m.set(id, t))); return [...m.values()]; };
+const openTasks = () => { const m = new Map(); S.qs.forEach((q) => q?.forEach((t, id) => m.set(id, t))); return [...m.values()].filter((t) => !t.delAt); };
 const monKey = (d = new Date()) => `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
 async function loadDone(mon, fresh) {
   if (S.done[mon] && !fresh) return S.done[mon];
   const m = new Map();
   for (const q of taskQueries(where("doneMon", "==", mon))) (await getDocs(q)).forEach((d) => m.set(d.id, { id: d.id, ...d.data() }));
-  return (S.done[mon] = [...m.values()].sort((a, b) => b.doneAt - a.doneAt));
+  return (S.done[mon] = [...m.values()].filter((t) => !t.delAt).sort((a, b) => b.doneAt - a.doneAt));
 }
 
 // ---------- ตัวช่วย ----------
@@ -309,9 +319,10 @@ const opts = (arr, sel, first) => (first !== undefined ? `<option value="">${esc
 const deptOpts = (sel, first) => `<option value="">${esc(first)}</option>` + live("secs").map((s) => `<optgroup label="${esc(s.name)}"><option value="${s.id}"${s.id === sel ? " selected" : ""}>${esc(s.name)} (ทั้งส่วน)</option>${live("depts").filter((d) => d.sec === s.id).map((d) => `<option value="${d.id}"${d.id === sel ? " selected" : ""}>${esc(d.name)}</option>`).join("")}</optgroup>`).join("");
 const people = (roles) => Object.entries(S.ppl).filter(([, p]) => roles.includes(p.r)).sort((a, b) => a[1].n.localeCompare(b[1].n, "th"));
 
-const canEdit = (t) => isAdmin() || (S.me.role === "head" && ([t.by, t.to, t.cr].includes(uid()) || !t.to)) || (S.me.role === "staff" && (t.to === uid() || (t.cr === uid() && !t.to)));
+const canEdit = (t) => !t.delAt && (isAdmin() || (S.me.role === "head" && ([t.by, t.to, t.cr].includes(uid()) || !t.to)) || (S.me.role === "staff" && (t.to === uid() || (t.cr === uid() && !t.to))));
 const canFull = (t) => canEdit(t) && (S.me.role !== "staff" || t.by === uid());
-const canComment = (t) => canEdit(t) || ["head", "exec"].includes(S.me.role);
+const canComment = (t) => !t.delAt && (canEdit(t) || ["head", "exec"].includes(S.me.role));
+const canTrash = (t) => !t.delAt && isAdmin();
 
 // ข้อผิดพลาดจากปุ่ม: ปิดปุ่มระหว่างทำ แล้วแจ้งผล
 async function run(btn, fn) {
@@ -466,10 +477,12 @@ function renderNoti() {
 // ---------- หน้าแอป ----------
 const badge = (t) => `${t.urg && t.open ? `<b class="bd urg">ด่วน</b>` : ""}${late(t) ? `<b class="bd urg">เลยกำหนด</b>` : ""}<b class="bd ${t.st}">${ST[t.st]}</b>${t.lim ? `<b class="bd">🔒</b>` : ""}`;
 function rowHtml(t, showLoc) {
-  return `<a class="row" href="#/t/${t.id}"><span class="th">${t.th ? `<img src="${esc(t.th)}" alt="">` : "📋"}</span><span class="rt">
+  const btns = (canFull(t) ? `<a class="ib" href="#/edit/${t.id}" aria-label="แก้ไข ${esc(t.t)}">✏️</a>` : "") + (canTrash(t) ? `<button class="ib" data-trash="${t.id}" aria-label="ลบ ${esc(t.t)}">🗑️</button>` : "");
+  const a = `<a class="row${btns ? " hasb" : ""}" href="#/t/${t.id}"><span class="th">${t.th ? `<img src="${esc(t.th)}" alt="">` : "📋"}</span><span class="rt">
     <span class="bds">${badge(t)}</span><span class="tt">${esc(t.t)}</span>
     <span class="sub">${nm("types", t.type) ? esc(nm("types", t.type)) + " · " : ""}${showLoc && path(t.loc) ? esc(path(t.loc)) + " · " : ""}${t.to ? esc(who(t.to)) : "รอมอบหมาย"} · ${t.open ? fDate(t.due) : "เสร็จ " + fTime(t.doneAt)}</span>
     ${t.st === "stuck" && t.why ? `<span class="why">ติด: ${esc(t.why)}</span>` : ""}${t.lc ? `<span class="sub cl">💬 ${esc(who(t.lc.by))}: ${esc(t.lc.x)}</span>` : ""}</span></a>`;
+  return btns ? `<div class="rowb">${a}<div class="ibs">${btns}</div></div>` : a;
 }
 const rank = (a, b) => (late(b) - late(a)) || (b.urg - a.urg) || (a.due || "9999").localeCompare(b.due || "9999") || a.at - b.at;
 const rows = (ts, loc, empty = "ไม่มีงาน") => ts.length ? ts.map((t) => rowHtml(t, typeof loc === "function" ? loc(t) : loc)).join("") : `<p class="muted center">${empty}</p>`;
@@ -641,9 +654,10 @@ function drawTask() {
   const t = cur.t;
   if (t === undefined) return;
   if (!t) { view.innerHTML = `<div class="card auth"><h2>เปิดงานนี้ไม่ได้</h2><p>งานถูกลบแล้ว หรือคุณไม่มีสิทธิ์เห็นงานนี้</p><a href="#/">กลับไปรายการงาน</a></div>`; return; }
+  if (t.delAt && !isAdmin()) { view.innerHTML = `<div class="card auth"><h2>งานนี้ถูกลบแล้ว</h2><p>ถ้าต้องการใช้งานนี้อีก ให้ผู้ดูแลกู้คืนจากถังขยะ</p><a href="#/">กลับไปรายการงาน</a></div>`; return; }
   const ed = canEdit(t), old = $("#cx")?.value || "", foc = document.activeElement?.id === "cx";
   const ph = (k, h) => { const l = t.ph.filter((p) => p.k === k); return l.length || ed ? `<h3>${h}</h3><div class="phs">${l.map((p) => `<span class="phw"><button class="ph" data-ph="${p.id}" aria-label="ดู${h}">…</button>${ed ? `<button class="px" data-del="${p.id}" aria-label="ลบรูป">✕</button>` : ""}</span>`).join("")}${ed && t.ph.length < MAX_PH ? `<button class="ph add" data-add="${k}">＋ รูป</button>` : ""}</div>` : ""; };
-  view.innerHTML = `<article class="card"><div class="bds">${badge(t)}</div><h2>${esc(t.t)}</h2>${t.d ? `<p class="pre">${esc(t.d)}</p>` : ""}
+  view.innerHTML = `<article class="card">${t.delAt ? `<p class="note"><b>อยู่ในถังขยะ</b> · ${trashLeft(t)}<br>${esc(who(t.delBy))} ลบเมื่อ ${fTime(t.delAt)}</p>` : ""}<div class="bds">${badge(t)}</div><h2>${esc(t.t)}</h2>${t.d ? `<p class="pre">${esc(t.d)}</p>` : ""}
     ${t.st === "stuck" ? `<p class="note"><b>ติดอะไรอยู่:</b> ${esc(t.why)}</p>` : ""}
     <dl><dt>ประเภทงาน</dt><dd>${esc(nm("types", t.type) || "ไม่ระบุ")}</dd><dt>สถานที่</dt><dd>${esc(path(t.loc))}</dd><dt>ผู้รับผิดชอบ</dt><dd>${t.to ? esc(who(t.to)) : "รอมอบหมาย"}</dd><dt>แผนก</dt><dd>${esc(deptName(t.dept) || "-")}</dd>
       <dt>ผู้สั่งงาน</dt><dd>${esc(who(t.by))}</dd><dt>กำหนดเสร็จ</dt><dd>${fDate(t.due)}</dd>${t.meets.length ? `<dt>ประชุม</dt><dd>${t.meets.map((m) => esc(nm("meets", m))).join(", ")}</dd>` : ""}
@@ -651,7 +665,7 @@ function drawTask() {
     ${ed ? `<h3>เปลี่ยนสถานะ</h3><div class="seg four">${Object.entries(ST).map(([k, v]) => chip(t.st === k, `data-s="${k}"`, v)).join("")}</div>
       <form id="wf" hidden><label for="wy">ติดอะไรอยู่ (1 บรรทัด)</label><input id="wy" maxlength="200" value="${esc(t.why)}" required><button class="btn pri">บันทึกว่าติดปัญหา</button></form>` : ""}
     ${ph("b", "รูปก่อน")}${ph("a", "รูปหลัง")}
-    <div class="acts">${t.lim ? "" : `<button class="btn" id="ln">แชร์ไป LINE</button><button class="btn" id="cp">คัดลอกข้อความ</button>`}${canFull(t) ? `<a class="btn" href="#/edit/${t.id}">แก้ไขงาน</a>` : ""}${isAdmin() ? `<button class="btn bad" id="rm">ลบงาน</button>` : ""}</div></article>
+    <div class="acts">${t.delAt ? `<button class="btn pri" id="rs">กู้คืนงาน</button><a class="btn" href="#/trash">ไปที่ถังขยะ</a>` : t.lim ? "" : `<button class="btn" id="ln">แชร์ไป LINE</button><button class="btn" id="cp">คัดลอกข้อความ</button>`}${canFull(t) ? `<a class="btn" href="#/edit/${t.id}">✏️ แก้ไขงาน</a>` : ""}${canTrash(t) ? `<button class="btn bad" id="rm">🗑️ ลบงาน</button>` : ""}</div></article>
     <section class="card"><h3 class="top">ความเห็นและประวัติ</h3>${canComment(t) ? `<form id="cf"><label for="cx">เพิ่มความเห็น</label><textarea id="cx" maxlength="2000" required></textarea><button class="btn pri">ส่งความเห็น</button></form>` : ""}
     <ul class="tl">${cur.cs.map((c) => `<li class="${c.k}${c.k === "c" && t.to === uid() && c.by !== uid() && c.at > cur.from ? " new" : ""}"><span class="sub">${esc(who(c.by))} · ${fTime(c.at)}</span><br><span class="pre">${esc(c.k === "s" ? logText(c.x) : c.x)}</span></li>`).join("")}</ul></section>`;
   if ($("#cx")) { $("#cx").value = old; if (foc) $("#cx").focus(); }
@@ -671,7 +685,8 @@ function drawTask() {
   view.querySelectorAll("[data-del]").forEach((b) => b.onclick = () => confirm("ลบรูปนี้?") && run(b, () => delPhoto(t, b.dataset.del)));
   if ($("#ln")) $("#ln").onclick = () => window.open("https://line.me/R/share?text=" + encodeURIComponent(shareText(t)), "_blank", "noopener");
   if ($("#cp")) $("#cp").onclick = () => navigator.clipboard.writeText(shareText(t)).then(() => toast("คัดลอกแล้ว วางใน LINE ได้เลย"), () => toast("คัดลอกไม่ได้ในเบราว์เซอร์นี้"));
-  if ($("#rm")) $("#rm").onclick = (e) => confirm(`ลบงาน "${t.t}" พร้อมรูปและความเห็นทั้งหมด?\nลบแล้วกู้คืนไม่ได้`) && run(e.target, () => delTask(t));
+  if ($("#rm")) $("#rm").onclick = (e) => askTrash(t, e.target);
+  if ($("#rs")) $("#rs").onclick = (e) => run(e.target, () => restoreTask(t));
   if ($("#cf")) $("#cf").onsubmit = (e) => {
     e.preventDefault(); const x = $("#cx").value.trim(); if (!x) return;
     run(e.submitter, async () => {
@@ -700,11 +715,83 @@ async function delPhoto(t, pid) {
   b.update(D("tasks", t.id), { ph, ...(ph.length ? {} : { th: "" }), up: Date.now(), upBy: uid() });
   logTo(b, t.id, "ลบรูป 1 รูป"); await commit(b);
 }
-async function delTask(t) {
-  const c = await getDocs(collection(db, "tasks", t.id, "c")), refs = [...c.docs.map((d) => d.ref), ...t.ph.map((p) => D("tasks", t.id, "p", p.id))];
-  for (let i = 0; i < refs.length; i += 400) { const b = writeBatch(db); refs.slice(i, i + 400).forEach((r) => b.delete(r)); await commit(b); }
-  await deleteDoc(D("tasks", t.id)); S.done = {}; location.hash = "#/"; toast("ลบงานแล้ว");
+
+// ---------- ถังขยะ ----------
+// งานในถังขยะ = มี delAt (ms) กับ delBy · งานปกติไม่มีสอง field นี้ · กู้คืน = ลบสอง field ออก
+const TRASH_DAYS = 30, TRASH_LOG = "ย้ายลงถังขยะ";
+const trashCut = () => Date.now() - TRASH_DAYS * 864e5;
+const trashLeft = (t) => { const n = Math.ceil((t.delAt - trashCut()) / 864e5); return n > 0 ? `ลบถาวรในอีก ${n} วัน` : "ครบกำหนดลบถาวรแล้ว"; };
+// ถาม 2 ครั้ง ครั้งที่สองสลับตำแหน่งปุ่ม แตะซ้ำที่เดิมจึงโดนยกเลิก ไม่โดนลบ
+function askTwice(first, second) {
+  return new Promise((done) => {
+    const m = document.createElement("dialog"); m.className = "dlg";
+    const end = (v) => { m.close(); m.remove(); done(v); };
+    const step = ([h, body, ok], n) => {
+      const no = `<button class="btn" data-no>ยกเลิก</button>`, yes = `<button class="btn bad" data-yes>${ok}</button>`;
+      m.innerHTML = `<span class="sub">ยืนยันครั้งที่ ${n} จาก 2</span><h2>${h}</h2><p>${body}</p><div class="seg">${n === 1 ? no + yes : yes + no}</div>`;
+      m.querySelector("[data-no]").onclick = () => end(false);
+      m.querySelector("[data-yes]").onclick = () => n === 1 ? step(second, 2) : end(true);
+      m.querySelector("[data-no]").focus();
+    };
+    m.oncancel = (e) => { e.preventDefault(); end(false); };
+    document.body.append(m); m.showModal(); step(first, 1);
+  });
 }
+async function askTrash(t, btn) {
+  if (await askTwice(["ลบงานนี้?", `<b>${esc(t.t)}</b><br>งานจะย้ายไปถังขยะ`, "ลบงาน"], ["ยืนยันลบงาน", `<b>${esc(t.t)}</b><br>กู้คืนได้ภายใน ${TRASH_DAYS} วัน หลังจากนั้นลบถาวร`, "ยืนยันลบ"])) run(btn, () => trashTask(t));
+}
+async function trashTask(t) {
+  const now = Date.now(), b = writeBatch(db);
+  b.update(D("tasks", t.id), { delAt: now, delBy: uid(), up: now, upBy: uid() });
+  b.set(doc(collection(db, "tasks", t.id, "c")), { k: "s", by: uid(), at: now, x: TRASH_LOG });
+  await commit(b); S.done = {};
+  if (location.hash === "#/t/" + t.id) location.hash = "#/"; else soft();
+  toast(`ย้ายลงถังขยะแล้ว กู้คืนได้ภายใน ${TRASH_DAYS} วัน`);
+}
+async function restoreTask(t) {
+  const b = writeBatch(db);
+  b.update(D("tasks", t.id), { delAt: deleteField(), delBy: deleteField(), up: Date.now(), upBy: uid() });
+  logTo(b, t.id, "กู้คืนจากถังขยะ");
+  await commit(b); S.done = {}; toast("กู้คืนงานแล้ว");
+}
+// ลบถาวร: ตัวงานอยู่ใน batch สุดท้าย ถ้าหลุดกลางทางงานยังอยู่ในถังขยะให้ลบใหม่ได้
+async function wipeTask(t, logs) {
+  const c = logs || await getDocs(collection(db, "tasks", t.id, "c"));
+  const refs = [...c.docs.map((d) => d.ref), ...t.ph.map((p) => D("tasks", t.id, "p", p.id)), D("tasks", t.id)];
+  for (let i = 0; i < refs.length; i += 400) { const b = writeBatch(db); refs.slice(i, i + 400).forEach((r) => b.delete(r)); await commit(b); }
+}
+// แผนฟรีไม่มีเซิร์ฟเวอร์ตั้งเวลา จึงลบงานที่ครบ 30 วันตอนผู้ดูแลเปิดแอป วันละครั้ง
+// ลบเฉพาะงานที่ประวัติยืนยันว่าผู้ดูแลเป็นคนลบจริง (rules บังคับว่า by ในประวัติเป็นคนเขียนจริง แต่ไม่ได้คุม delAt)
+let purged = "";
+async function purgeTrash() {
+  if (!S.me || !isAdmin() || purged === today() || !navigator.onLine) return;
+  purged = today();
+  try {
+    const people = (await getDoc(D("meta", "people"))).data()?.m || {};
+    for (const d of (await getDocs(query(collection(db, "tasks"), where("delAt", ">", 0), where("delAt", "<=", trashCut())))).docs) {
+      const t = { id: d.id, ...d.data() }, logs = await getDocs(collection(db, "tasks", t.id, "c"));
+      if (logs.docs.some((x) => { const c = x.data(); return c.k === "s" && c.x === TRASH_LOG && c.at === t.delAt && people[c.by]?.r === "admin"; })) await wipeTask(t, logs);
+    }
+  } catch { purged = ""; }
+}
+function renderTrash() {
+  const L = S.trash;
+  view.innerHTML = `<h2>🗑️ ถังขยะ</h2><p class="muted">งานที่ลบอยู่ที่นี่ ${TRASH_DAYS} วัน แล้วลบถาวร</p>
+    <div class="rows">${L.map((t) => `<div class="row tr"><a class="rt" href="#/t/${t.id}"><span class="tt">${esc(t.t)}</span><span class="sub">${path(t.loc) ? esc(path(t.loc)) + " · " : ""}${esc(who(t.delBy))} ลบเมื่อ ${fTime(t.delAt)}</span><span class="why">${trashLeft(t)}</span></a><button class="btn sm" data-rs="${t.id}">กู้คืน</button></div>`).join("") || `<p class="muted center">ถังขยะว่าง</p>`}</div>
+    ${L.length ? `<button class="btn bad" id="ct">ล้างถังขยะ (${L.length} งาน)</button>` : ""}<a class="btn" href="#/settings">กลับไปตั้งค่า</a>`;
+  view.querySelectorAll("[data-rs]").forEach((b) => b.onclick = () => run(b, () => restoreTask(L.find((t) => t.id === b.dataset.rs))));
+  if ($("#ct")) $("#ct").onclick = async (e) => {
+    const btn = e.target;
+    if (!await askTwice(["ล้างถังขยะ?", `ลบถาวร ${L.length} งาน พร้อมรูปและความเห็น`, "ล้างถังขยะ"], ["ยืนยันลบถาวร", `${L.length} งานจะหายไปเลย <b>กู้คืนไม่ได้</b>`, "ลบถาวร"])) return;
+    run(btn, async () => { for (const t of L) await wipeTask(t); toast(`ลบถาวร ${L.length} งานแล้ว`); });
+  };
+}
+// ปุ่มถังขยะบนการ์ด ใช้ร่วมกันทุกหน้าที่มีรายการงาน
+view.addEventListener("click", (e) => {
+  const b = e.target.closest("[data-trash]"); if (!b) return;
+  const t = [...openTasks(), ...Object.values(S.done).flat()].find((x) => x.id === b.dataset.trash);
+  if (t) askTrash(t, b);
+});
 
 // ---------- สร้าง / แก้ไขงาน ----------
 async function renderForm(id) {
@@ -801,7 +888,7 @@ function renderSettings() {
       ${sec("mail", "อีเมลที่สมัครได้", `<form id="dm"><label for="dx">โดเมนอีเมลบริษัท (บรรทัดละ 1 โดเมน ไม่ต้องใส่ @)</label><textarea id="dx" rows="3">${esc(S.cfg.domains.join("\n"))}</textarea><button class="btn pri">บันทึกโดเมน</button></form>
         <form id="iv"><label for="ie">เพิ่มอีเมลส่วนตัวของคนที่ไม่มีอีเมลบริษัท</label><input id="ie" type="email" required><button class="btn">เพิ่มอีเมล</button></form><div id="il"></div>`)}
       ${sec("exp", "Export ข้อมูล", `<p>งานทั้งหมดเป็นไฟล์ CSV เปิดด้วย Excel ได้ ไม่รวมรูป</p><button class="btn pri" id="ex">Export งานทั้งหมด</button>`)}` : ""}
-    <a class="card menulink" href="#/help">คู่มือการใช้งาน</a>`;
+    ${isAdmin() ? `<a class="card menulink" href="#/trash">🗑️ ถังขยะ${S.trash.length ? ` (${S.trash.length})` : ""}</a>` : ""}<a class="card menulink" href="#/help">คู่มือการใช้งาน</a>`;
   $("#out").onclick = logout;
   $("#chk").onclick = (e) => checkNow(e.target);
   view.querySelectorAll("[data-df]").forEach((b) => b.onclick = () => {
@@ -941,7 +1028,7 @@ async function delLoc(id) {
   const x = byId("locs", id); if (!x) return;
   if (kids(id).length) throw { say: `ลบ "${x.name}" ไม่ได้ เพราะมีรายการย่อยอยู่ ให้ลบหรือย้ายรายการย่อยก่อน` };
   if ((await getDocs(query(collection(db, "tasks"), where("loc", "==", id), limit(1)))).docs.length)
-    throw { say: `ลบ "${x.name}" ไม่ได้ เพราะมีงานใช้อยู่ ให้กดแก้ไขแล้วเลือกซ่อนแทน` };
+    throw { say: `ลบ "${x.name}" ไม่ได้ เพราะมีงานใช้อยู่ (รวมงานในถังขยะ) ให้กดแก้ไขแล้วเลือกซ่อนแทน` };
   if (!confirm(`ลบสถานที่ "${x.name}"?`)) return;
   await saveCfg({ locs: S.cfg.locs.filter((y) => y.id !== id), ...(S.cfg.lim[id] ? { lim: { [id]: deleteField() } } : {}) });
   toast("ลบแล้ว"); setTimeout(renderSettings, 50);
@@ -978,7 +1065,7 @@ async function bulkAdd(l, txt) {
   await saveCfg(out); toast(`เพิ่ม ${n} รายการ`); setOpen = l; setTimeout(renderSettings, 0);
 }
 async function exportCsv() {
-  const ds = (await getDocs(collection(db, "tasks"))).docs.map((d) => ({ id: d.id, ...d.data() })).sort((a, b) => a.at - b.at);
+  const ds = (await getDocs(collection(db, "tasks"))).docs.map((d) => ({ id: d.id, ...d.data() })).filter((t) => !t.delAt).sort((a, b) => a.at - b.at);
   const cell = (v) => { let s = String(v ?? ""); if (/^[=+\-@\t\r]/.test(s)) s = "'" + s; return `"${s.replace(/"/g, '""')}"`; };
   const day = (ms) => ms ? fTime(ms) : "";
   const R = [["ชื่องาน", "รายละเอียด", "ประเภทงาน", "สถานที่", "ส่วน", "แผนก", "ผู้รับผิดชอบ", "ผู้สั่งงาน", "สร้างโดย", "สร้างเมื่อ", "กำหนดเสร็จ", "สถานะ", "ติดอะไรอยู่", "ด่วน", "ประชุม", "เสร็จเมื่อ", "จำนวนรูป", "จำนวนความเห็น", "ความเห็นล่าสุด", "ลิงก์"],
@@ -1033,6 +1120,7 @@ function route() {
   if (h.startsWith("#/t/")) return openTask(h.slice(4));
   if (h.startsWith("#/edit/")) return renderForm(h.slice(7));
   if (h === "#/new" && S.me.role !== "exec") return renderForm();
+  if (h === "#/trash" && isAdmin()) return renderTrash();
   return ({ "#/mine": renderMine, "#/meet": renderMeet, "#/settings": renderSettings, "#/noti": renderNoti }[h] || renderList)();
 }
 // ข้อมูลเปลี่ยน: วาดใหม่เฉพาะหน้าที่ไม่ได้กำลังพิมพ์
@@ -1076,7 +1164,7 @@ const showDate = () => { $("#date").textContent = fDay(new Date()); };
 showDate();
 addEventListener("hashchange", showDate);
 addEventListener("hashchange", route);
-document.addEventListener("visibilitychange", () => { if (!document.hidden) { showDate(); check(false); checkUpdate(); } });
+document.addEventListener("visibilitychange", () => { if (!document.hidden) { showDate(); check(false); checkUpdate(); purgeTrash(); } });
 onAuthStateChanged(auth, (u) => { ready = true; user = u; if (!u) { mailNote = ""; stopData(); } if (!signingUp) route(); if (u) check(false); });
 if ("serviceWorker" in navigator) navigator.serviceWorker.register("sw.js").catch(() => {});
 route(); checkUpdate();
