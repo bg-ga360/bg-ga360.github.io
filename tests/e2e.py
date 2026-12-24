@@ -215,8 +215,10 @@ try:
     raw=lambda i: g.evaluate("i=>__fs.load()['tasks/'+i]",i)
     left=lambda i: [k for k in g.evaluate("Object.keys(__fs.load())") if i in k]
     def twice(): g.click("dialog [data-yes]"); g.wait_for_selector("dialog >> text=ครั้งที่ 2"); g.click("dialog [data-yes]"); g.wait_for_selector("dialog",state="detached"); g.wait_for_timeout(300)
-    go("#/"); g.wait_for_timeout(200); tb=f"[data-trash='{T4}']"
-    ck("การ์ดมีดินสอและถังขยะ",g.is_visible(tb) and g.is_visible(f".ibs a[href='#/edit/{T4}']")); g.screenshot(path="s30.png")
+    go("#/"); g.wait_for_timeout(200); ck("การ์ดในรายการไม่มีปุ่มแก้ไขและลบ",g.locator("#list .ib, #list button").count()==0); g.screenshot(path="s29.png"); tb="#rm"
+    def opn(i): go("#/t/"+i); g.wait_for_selector("article")
+    opn(T4)
+    ck("หน้างานมีดินสอและถังขยะด้านบน ไม่มีปุ่มชื่อ",g.is_visible(".dtop "+tb) and g.is_visible(f".dtop a[href='#/edit/{T4}']") and "ลบงาน" not in g.inner_text("article") and "แก้ไขงาน" not in g.inner_text("article")); g.screenshot(path="s30.png")
     g.click(tb); g.wait_for_selector("dialog"); g.screenshot(path="s31.png"); g.click("dialog [data-no]"); g.wait_for_timeout(200); ck("ยกเลิกครั้งแรก งานยังอยู่","delAt" not in raw(T4))
     g.click(tb); bb=g.locator("dialog [data-yes]").bounding_box(); xy=(bb["x"]+bb["width"]/2,bb["y"]+bb["height"]/2); g.mouse.click(*xy); g.wait_for_timeout(100); g.screenshot(path="s32.png"); g.mouse.click(*xy); g.wait_for_timeout(300); ck("แตะซ้ำที่เดิมไม่ลบ","delAt" not in raw(T4) and g.locator("dialog").count()==0)
     g.click(tb); twice(); ck("ลบแล้วหายจากรายการ แต่ข้อมูลยังอยู่","ตัดหญ้า" not in g.inner_text("#list") and raw(T4)["delBy"]=="u_boss")
@@ -225,16 +227,16 @@ try:
     go("#/settings"); ck("เมนูถังขยะบอกจำนวน","ถังขยะ (2)" in g.inner_text("#view")); g.screenshot(path="s33.png",full_page=True)
     g.click("a[href='#/trash']"); g.wait_for_selector("#ct"); g.screenshot(path="s34.png"); ck("หน้าถังขยะ","ตัดหญ้า" in g.inner_text("#view") and "อีก 30 วัน" in g.inner_text("#view"))
     go("#/t/"+T4); g.wait_for_selector("#rs"); ck("งานในถังขยะดูได้อย่างเดียว",g.locator("[data-s]").count()==0 and g.locator("#cx").count()==0 and g.locator("#rm").count()==0); g.screenshot(path="s35.png",full_page=True)
-    login("s3"); ck("คนอื่นไม่เห็นงานในถังขยะ และไม่มีปุ่มลบ","ตัดหญ้า" not in g.inner_text("#view") and g.locator("[data-trash]").count()==0); go("#/t/"+T4); g.wait_for_selector("text=งานนี้ถูกลบแล้ว"); go("#/trash"); ck("คนอื่นเปิดถังขยะไม่ได้",g.locator("[data-rs]").count()==0)
-    login("ha"); ck("หัวหน้ามีดินสอ ไม่มีถังขยะ",g.locator(".ibs a").count()>0 and g.locator("[data-trash]").count()==0)
-    login("ex"); ck("ผู้บริหารไม่มีปุ่มบนการ์ด",g.locator(".ib").count()==0)
+    login("s3"); ck("คนอื่นไม่เห็นงานในถังขยะ","ตัดหญ้า" not in g.inner_text("#view")); go("#/t/"+T4); g.wait_for_selector("text=งานนี้ถูกลบแล้ว"); go("#/trash"); ck("คนอื่นเปิดถังขยะไม่ได้",g.locator("[data-rs]").count()==0)
+    login("ha"); opn(T2); ck("หัวหน้ามีดินสอ ไม่มีถังขยะ",g.locator(".dtop a.ib").count()==1 and g.locator("#rm").count()==0)
+    login("ex"); opn(T2); ck("ผู้บริหารไม่มีปุ่มแก้ไขและลบ",g.locator(".ib").count()==0)
     login("boss"); go("#/trash"); g.click(f"[data-rs='{T4}']"); g.wait_for_timeout(300); ck("กู้คืนได้","delAt" not in raw(T4) and "delBy" not in raw(T4)); go("#/"); g.wait_for_timeout(200); ck("กู้คืนแล้วกลับมาในรายการ","ตัดหญ้า" in g.inner_text("#list"))
     AGE="([i,d,log])=>{const b=JSON.parse(localStorage.getItem('__db')),t=b['tasks/'+i],n=Date.now()-d*864e5;if(log)Object.keys(b).filter(k=>k.startsWith('tasks/'+i+'/c/')&&b[k].at===t.delAt).forEach(k=>b[k].at=n);t.delAt=n;localStorage.setItem('__db',JSON.stringify(b))}"
     g.evaluate(AGE,[T,29,True]); login("boss"); g.wait_for_timeout(400); ck("ยังไม่ครบ 30 วันไม่ลบ",len(left(T))>1)
     g.evaluate(AGE,[T,31,False]); login("boss"); g.wait_for_timeout(400); ck("วันลบที่ไม่ตรงประวัติไม่ลบเอง",len(left(T))>1)
     go("#/trash"); g.click(f"[data-rs='{T}']"); g.wait_for_timeout(300); go("#/t/"+T); g.wait_for_selector("#rm"); g.click("#rm"); twice()
     g.evaluate(AGE,[T,31,True]); login("s3"); g.wait_for_timeout(300); ck("คนอื่นเปิดแอปไม่ลบ",len(left(T))>1); login("boss"); g.wait_for_timeout(500); ck("ครบ 30 วันลบถาวรพร้อมรูปและความเห็น",left(T)==[])
-    go("#/"); g.wait_for_timeout(200); g.click(f"[data-trash='{T3}']"); twice(); go("#/trash"); g.click("#ct"); g.wait_for_selector("dialog"); g.click("dialog [data-yes]"); g.click("dialog [data-no]"); g.wait_for_timeout(200); ck("ล้างถังขยะยกเลิกครั้งที่สองได้",len(left(T3))>1)
+    opn(T3); g.click("#rm"); twice(); go("#/trash"); g.click("#ct"); g.wait_for_selector("dialog"); g.click("dialog [data-yes]"); g.click("dialog [data-no]"); g.wait_for_timeout(200); ck("ล้างถังขยะยกเลิกครั้งที่สองได้",len(left(T3))>1)
     g.click("#ct"); twice(); ck("ล้างถังขยะลบถาวร งานอื่นยังอยู่",left(T3)==[] and len(left(T4))>1 and "ถังขยะว่าง" in g.inner_text("#view"))
     g.set_viewport_size({"width":1280,"height":800}); go("#/"); g.wait_for_timeout(200); g.screenshot(path="s7.png")
     for h in ("#/","#/mine","#/meet","#/new","#/settings","#/trash"):

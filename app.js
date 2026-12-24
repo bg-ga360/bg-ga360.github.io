@@ -9,9 +9,10 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 
-const APP_VERSION = "1.20";
+const APP_VERSION = "1.21";
 // บันทึกเวอร์ชันสำหรับผู้พัฒนา ไม่แสดงในแอป
 const CHANGELOG = [
+  ["1.21", "ย้ายปุ่มแก้ไขและลบจากการ์ดในรายการ ไปอยู่มุมขวาบนของหน้ารายละเอียดงาน"],
   ["1.20", "ปุ่มสร้างงานย้ายไปซ้ายสุดของแถบล่าง ปุ่มตรงกลางเป็นรูปบ้านกลับหน้าหลักได้ ไม่มีชื่อปุ่ม"],
   ["1.19", "ปุ่มแก้ไข (ดินสอ) และลบ (ถังขยะ) บนการ์ดงาน ยืนยัน 2 ครั้งก่อนลบ งานที่ลบอยู่ในถังขยะ 30 วัน กู้คืนหรือล้างถังขยะได้"],
   ["1.18", "กระดิ่งแจ้งเตือนบนหัวแอป เมื่อมีคนมอบหมายงานให้ หรือมีความเห็นใหม่ในงานที่รับผิดชอบ"],
@@ -57,7 +58,7 @@ const HELP = [
     <li><b>สถานที่:</b> ติ๊กตัวแม่ = รวมรายการย่อยทั้งหมด · กด ▸ เพื่อเปิดดูรายการย่อย · เครื่องจะจำที่เลือกไว้</li><li><b>ส่วน/แผนก:</b> ติ๊กส่วน = รวมทุกแผนกในส่วนนั้น</li><li>กด <b>เฉพาะงานด่วน</b> เพื่อดูแต่งานด่วน</li></ul>`],
   ["อัปเดตงาน", `<ul><li>เปิดงาน แล้วกดสถานะ ยังไม่เริ่ม / กำลังทำ / ติดปัญหา / เสร็จ</li><li>ติดปัญหาต้องบอกว่าติดอะไรอยู่ 1 บรรทัด</li>
     <li>แนบรูปก่อนและหลังรวมกันไม่เกิน 4 รูป แอปย่อให้เอง รูปต้นฉบับยังอยู่ในมือถือ</li><li>เลยกำหนด แอปคำนวณให้</li></ul>`],
-  ["แก้ไข ลบ และกู้คืนงาน", `<ul><li>บนการ์ดงาน แตะ <b>✏️</b> เพื่อแก้ไข (เห็นเฉพาะงานที่คุณมีสิทธิ์แก้) · แตะ <b>🗑️</b> เพื่อลบ (เฉพาะผู้ดูแล)</li>
+  ["แก้ไข ลบ และกู้คืนงาน", `<ul><li>แตะงานเพื่อเปิดรายละเอียด ปุ่มอยู่มุมขวาบน: <b>✏️</b> แก้ไข (เห็นเฉพาะงานที่คุณมีสิทธิ์แก้) · <b>🗑️</b> ลบ (เฉพาะผู้ดูแล)</li>
     <li>ก่อนลบแอปถาม <b>2 ครั้ง</b> ปุ่มครั้งที่สองสลับที่กัน กันแตะซ้ำโดยไม่ตั้งใจ</li>
     <li>งานที่ลบไปอยู่ที่ <b>ตั้งค่า → 🗑️ ถังขยะ</b> พร้อมรูปและความเห็น กด <b>กู้คืน</b> เพื่อเอากลับมาได้ภายใน 30 วัน</li>
     <li>ครบ 30 วันแล้วลบถาวร โดยแอปลบให้ตอนที่ผู้ดูแลคนใดคนหนึ่งเปิดแอป</li>
@@ -478,12 +479,10 @@ function renderNoti() {
 // ---------- หน้าแอป ----------
 const badge = (t) => `${t.urg && t.open ? `<b class="bd urg">ด่วน</b>` : ""}${late(t) ? `<b class="bd urg">เลยกำหนด</b>` : ""}<b class="bd ${t.st}">${ST[t.st]}</b>${t.lim ? `<b class="bd">🔒</b>` : ""}`;
 function rowHtml(t, showLoc) {
-  const btns = (canFull(t) ? `<a class="ib" href="#/edit/${t.id}" aria-label="แก้ไข ${esc(t.t)}">✏️</a>` : "") + (canTrash(t) ? `<button class="ib" data-trash="${t.id}" aria-label="ลบ ${esc(t.t)}">🗑️</button>` : "");
-  const a = `<a class="row${btns ? " hasb" : ""}" href="#/t/${t.id}"><span class="th">${t.th ? `<img src="${esc(t.th)}" alt="">` : "📋"}</span><span class="rt">
+  return `<a class="row" href="#/t/${t.id}"><span class="th">${t.th ? `<img src="${esc(t.th)}" alt="">` : "📋"}</span><span class="rt">
     <span class="bds">${badge(t)}</span><span class="tt">${esc(t.t)}</span>
     <span class="sub">${nm("types", t.type) ? esc(nm("types", t.type)) + " · " : ""}${showLoc && path(t.loc) ? esc(path(t.loc)) + " · " : ""}${t.to ? esc(who(t.to)) : "รอมอบหมาย"} · ${t.open ? fDate(t.due) : "เสร็จ " + fTime(t.doneAt)}</span>
     ${t.st === "stuck" && t.why ? `<span class="why">ติด: ${esc(t.why)}</span>` : ""}${t.lc ? `<span class="sub cl">💬 ${esc(who(t.lc.by))}: ${esc(t.lc.x)}</span>` : ""}</span></a>`;
-  return btns ? `<div class="rowb">${a}<div class="ibs">${btns}</div></div>` : a;
 }
 const rank = (a, b) => (late(b) - late(a)) || (b.urg - a.urg) || (a.due || "9999").localeCompare(b.due || "9999") || a.at - b.at;
 const rows = (ts, loc, empty = "ไม่มีงาน") => ts.length ? ts.map((t) => rowHtml(t, typeof loc === "function" ? loc(t) : loc)).join("") : `<p class="muted center">${empty}</p>`;
@@ -658,7 +657,7 @@ function drawTask() {
   if (t.delAt && !isAdmin()) { view.innerHTML = `<div class="card auth"><h2>งานนี้ถูกลบแล้ว</h2><p>ถ้าต้องการใช้งานนี้อีก ให้ผู้ดูแลกู้คืนจากถังขยะ</p><a href="#/">กลับไปรายการงาน</a></div>`; return; }
   const ed = canEdit(t), old = $("#cx")?.value || "", foc = document.activeElement?.id === "cx";
   const ph = (k, h) => { const l = t.ph.filter((p) => p.k === k); return l.length || ed ? `<h3>${h}</h3><div class="phs">${l.map((p) => `<span class="phw"><button class="ph" data-ph="${p.id}" aria-label="ดู${h}">…</button>${ed ? `<button class="px" data-del="${p.id}" aria-label="ลบรูป">✕</button>` : ""}</span>`).join("")}${ed && t.ph.length < MAX_PH ? `<button class="ph add" data-add="${k}">＋ รูป</button>` : ""}</div>` : ""; };
-  view.innerHTML = `<article class="card">${t.delAt ? `<p class="note"><b>อยู่ในถังขยะ</b> · ${trashLeft(t)}<br>${esc(who(t.delBy))} ลบเมื่อ ${fTime(t.delAt)}</p>` : ""}<div class="bds">${badge(t)}</div><h2>${esc(t.t)}</h2>${t.d ? `<p class="pre">${esc(t.d)}</p>` : ""}
+  view.innerHTML = `<article class="card">${t.delAt ? `<p class="note"><b>อยู่ในถังขยะ</b> · ${trashLeft(t)}<br>${esc(who(t.delBy))} ลบเมื่อ ${fTime(t.delAt)}</p>` : ""}<div class="dtop"><div class="bds">${badge(t)}</div>${canFull(t) ? `<a class="ib" href="#/edit/${t.id}" aria-label="แก้ไขงาน">✏️</a>` : ""}${canTrash(t) ? `<button class="ib" id="rm" aria-label="ลบงาน">🗑️</button>` : ""}</div><h2>${esc(t.t)}</h2>${t.d ? `<p class="pre">${esc(t.d)}</p>` : ""}
     ${t.st === "stuck" ? `<p class="note"><b>ติดอะไรอยู่:</b> ${esc(t.why)}</p>` : ""}
     <dl><dt>ประเภทงาน</dt><dd>${esc(nm("types", t.type) || "ไม่ระบุ")}</dd><dt>สถานที่</dt><dd>${esc(path(t.loc))}</dd><dt>ผู้รับผิดชอบ</dt><dd>${t.to ? esc(who(t.to)) : "รอมอบหมาย"}</dd><dt>แผนก</dt><dd>${esc(deptName(t.dept) || "-")}</dd>
       <dt>ผู้สั่งงาน</dt><dd>${esc(who(t.by))}</dd><dt>กำหนดเสร็จ</dt><dd>${fDate(t.due)}</dd>${t.meets.length ? `<dt>ประชุม</dt><dd>${t.meets.map((m) => esc(nm("meets", m))).join(", ")}</dd>` : ""}
@@ -666,7 +665,7 @@ function drawTask() {
     ${ed ? `<h3>เปลี่ยนสถานะ</h3><div class="seg four">${Object.entries(ST).map(([k, v]) => chip(t.st === k, `data-s="${k}"`, v)).join("")}</div>
       <form id="wf" hidden><label for="wy">ติดอะไรอยู่ (1 บรรทัด)</label><input id="wy" maxlength="200" value="${esc(t.why)}" required><button class="btn pri">บันทึกว่าติดปัญหา</button></form>` : ""}
     ${ph("b", "รูปก่อน")}${ph("a", "รูปหลัง")}
-    <div class="acts">${t.delAt ? `<button class="btn pri" id="rs">กู้คืนงาน</button><a class="btn" href="#/trash">ไปที่ถังขยะ</a>` : t.lim ? "" : `<button class="btn" id="ln">แชร์ไป LINE</button><button class="btn" id="cp">คัดลอกข้อความ</button>`}${canFull(t) ? `<a class="btn" href="#/edit/${t.id}">✏️ แก้ไขงาน</a>` : ""}${canTrash(t) ? `<button class="btn bad" id="rm">🗑️ ลบงาน</button>` : ""}</div></article>
+    <div class="acts">${t.delAt ? `<button class="btn pri" id="rs">กู้คืนงาน</button><a class="btn" href="#/trash">ไปที่ถังขยะ</a>` : t.lim ? "" : `<button class="btn" id="ln">แชร์ไป LINE</button><button class="btn" id="cp">คัดลอกข้อความ</button>`}</div></article>
     <section class="card"><h3 class="top">ความเห็นและประวัติ</h3>${canComment(t) ? `<form id="cf"><label for="cx">เพิ่มความเห็น</label><textarea id="cx" maxlength="2000" required></textarea><button class="btn pri">ส่งความเห็น</button></form>` : ""}
     <ul class="tl">${cur.cs.map((c) => `<li class="${c.k}${c.k === "c" && t.to === uid() && c.by !== uid() && c.at > cur.from ? " new" : ""}"><span class="sub">${esc(who(c.by))} · ${fTime(c.at)}</span><br><span class="pre">${esc(c.k === "s" ? logText(c.x) : c.x)}</span></li>`).join("")}</ul></section>`;
   if ($("#cx")) { $("#cx").value = old; if (foc) $("#cx").focus(); }
@@ -787,13 +786,6 @@ function renderTrash() {
     run(btn, async () => { for (const t of L) await wipeTask(t); toast(`ลบถาวร ${L.length} งานแล้ว`); });
   };
 }
-// ปุ่มถังขยะบนการ์ด ใช้ร่วมกันทุกหน้าที่มีรายการงาน
-view.addEventListener("click", (e) => {
-  const b = e.target.closest("[data-trash]"); if (!b) return;
-  const t = [...openTasks(), ...Object.values(S.done).flat()].find((x) => x.id === b.dataset.trash);
-  if (t) askTrash(t, b);
-});
-
 // ---------- สร้าง / แก้ไขงาน ----------
 async function renderForm(id) {
   let t = { t: "", d: "", type: S.f.type.length === 1 && S.f.type[0] !== "none" ? S.f.type[0] : "", loc: S.f.loc.length === 1 ? S.f.loc[0] : "", to: S.me.role === "staff" ? uid() : "", by: uid(), cr: uid(), due: "", urg: false, meets: [], ph: [], dept: "" };

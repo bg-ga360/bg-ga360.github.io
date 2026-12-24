@@ -130,11 +130,9 @@ select:disabled,input:disabled{opacity:.55}
 .dt input{position:absolute;inset:0;height:100%;opacity:0}
 .dt:focus-within .ddb{outline:2px solid var(--pri);outline-offset:-1px}
 
-/* ---------- v1.19 ปุ่มบนการ์ดและถังขยะ ---------- */
-.rowb{position:relative;min-width:0}.rowb .row{height:100%}
-.hasb .bds{min-height:36px;padding-right:84px;align-items:center;align-content:center}
-.ibs{position:absolute;top:8px;right:8px;display:flex;gap:6px}
-.ib{display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:6px;background:var(--soft);font:inherit;font-size:15px;cursor:pointer}
+/* ---------- v1.19 ปุ่มมุมขวาบนของหน้างานและถังขยะ ---------- */
+.dtop{display:flex;align-items:center;gap:8px;margin-bottom:8px}.dtop .bds{flex:1;min-width:0;margin:0}
+.ib{flex:none;display:grid;place-items:center;width:36px;height:36px;padding:0;border:0;border-radius:6px;background:var(--soft);font:inherit;font-size:15px;cursor:pointer}
 .ib:disabled{opacity:.55}.ib:focus-visible{outline:2px solid var(--link);outline-offset:2px}
 .row.tr{align-items:center}.row.tr .rt{color:var(--ink);font-weight:400}
 .dlg .seg{margin:0}.dlg .seg .btn{margin:0}
