@@ -55,7 +55,7 @@ a.btn{text-align:center;color:var(--ink)}
 .nav a{flex:1;max-width:140px;display:flex;flex-direction:column;align-items:center;gap:2px;padding:8px 0 6px;font-size:12px;font-weight:500;color:var(--muted);position:relative;white-space:nowrap}
 .nav a span{font-size:18px;line-height:24px;height:24px}
 .nav a.on{color:var(--link);font-weight:700}
-.nav .homeb span{width:44px;height:44px;margin-top:-20px;border-radius:50%;background:var(--pri);color:#fff;display:grid;place-items:center;box-shadow:0 3px 8px rgba(26,70,186,.3)}
+.nav .homeb span{font-size:22px}
 .noadd .newb{display:none}
 .nav b{position:absolute;top:4px;left:calc(50% + 8px);min-width:18px;border-radius:9px;background:var(--link);color:#fff;text-align:center;line-height:18px}.nav b:empty{display:none}
 .chips{display:flex;gap:6px;overflow-x:auto;padding:4px 0;margin:4px -12px 0;padding-inline:12px;scrollbar-width:none}
