@@ -338,5 +338,11 @@ try:
     user("ex"); g.select_option(f"[data-s='{fac}']","2"); save(); ck("เห็นทุกที่ + แก้บางที่","sl" not in D("users/u_ex") and fac in D("users/u_ex")["el"])
     login("ex"); go("#/t/"+a3); g.wait_for_selector("article"); ck("ผู้บริหารแก้ได้เฉพาะที่ให้",g.is_visible("[data-s=done]")); go("#/t/"+a2); g.wait_for_timeout(300); ck("ที่อื่นยังดูอย่างเดียว",not g.is_visible("[data-s=done]") and g.is_visible("#cx"))
     login("boss"); user("s2"); g.click("dialog [data-all='1']"); save(); login("s2"); go("#/"); g.wait_for_timeout(200); ck("กลับเป็นเห็นทุกสถานที่","sl" not in D("users/u_s2") and "งานที่แม่" in g.inner_text("#list"))
+    # ---------- v1.29 เลือกทั้ง Area ----------
+    login("boss"); user("s2"); ck("เห็นทุกที่ไม่มีปุ่ม Area",g.locator("dialog [data-ar]").count()==0); g.click("dialog [data-all='0']")
+    g.click(f"dialog [data-ar='{ho}']"); ck("แตะ Area = ดูทั้ง Area","on" in g.get_attribute(f"dialog [data-ar='{ho}']","class").split() and g.input_value(f"[data-s='{ho}']")=="1" and "ที่ย่อย" in g.inner_text("dialog #st"))
+    g.click(f"dialog [data-ar='{fac}']"); g.locator("#sc").scroll_into_view_if_needed(); g.screenshot(path="s30.png"); g.click(f"dialog [data-ar='{fac}']"); save(); u=D("users/u_s2"); ck("บันทึกทั้ง Area คงที่ย่อยที่ให้แก้ไว้",u["pick"]=={ho:"v",bd:"e"} and {ho,br,bd,room}<=set(u["sl"]) and fac not in u["sl"])
+    login("s2"); go("#/"); g.wait_for_timeout(200); t=g.inner_text("#list"); ck("เห็นทุกงานใน Area","งานที่แม่" in t and t.count("งานโรงงาน")==1)
+    login("boss"); user("s2"); g.click("dialog [data-all='1']"); save()
     print("errs",errs); b.close()
 finally: srv.kill()

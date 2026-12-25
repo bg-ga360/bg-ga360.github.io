@@ -9,9 +9,10 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 
-const APP_VERSION = "1.28";
+const APP_VERSION = "1.29";
 // บันทึกเวอร์ชันสำหรับผู้พัฒนา ไม่แสดงในแอป
 const CHANGELOG = [
+  ["1.29", "ตั้งสิทธิ์รายคน: มีปุ่มเลือกทั้ง Area ได้ในแตะเดียว"],
   ["1.28", "ผู้ดูแลตั้งได้ว่าผู้ใช้แต่ละคนเห็นงานของสถานที่ไหน และแก้ได้ทุกงานที่ไหน (ต้อง Publish firestore.rules)"],
   ["1.27", "หน้าแชร์แอปให้เพื่อน มีลิงก์และ QR Code"],
   ["1.26", "แนบรูป HEIC และรูปขนาดใหญ่จากมือถือได้ ถ้าเปิดไม่ได้จะบอกชนิดและขนาดไฟล์"],
@@ -74,7 +75,7 @@ const HELP = [
   ["ใช้คู่กับ LINE", `<p>คุยและส่งรูปใน LINE ได้ตามปกติ แต่ <b>งานที่ต้องตาม ต้องอยู่ในแอป</b> เปิดงานแล้วกด <b>แชร์ไป LINE</b> เพื่อส่งสรุปพร้อมลิงก์เข้ากลุ่ม งานที่มี 🔒 แชร์ไม่ได้</p>`],
   ["ประชุม", `<p>เมนู <b>ประชุม</b> เลือกชื่อการประชุม จะเห็นงานติดปัญหาและเลยกำหนดก่อน ตามด้วยงานค้าง และงานที่เสร็จใน 7 วัน</p>`],
   ["เพิ่มประเภทงาน (ทุกคน)", `<p>ไปที่ <b>ตั้งค่า → ประเภทงาน → เพิ่มประเภทงาน</b> พิมพ์ชื่อแล้วบันทึก ทุกคนเลือกใช้ได้ทันที · แก้ชื่อ ซ่อน หรือลบ ให้แจ้งผู้ดูแล</p>`],
-  ["ตั้งค่า (ผู้ดูแล)", `<ul><li>อนุมัติคน เลือกบทบาทและแผนก</li><li><b>สิทธิ์รายคนตามสถานที่:</b> ผู้ใช้ → แก้ไข เลือก <b>เห็นทุกสถานที่</b> หรือ <b>เฉพาะที่เลือก</b> แล้วตั้งแต่ละที่เป็น <b>ไม่เห็น</b> / <b>ดู</b> (แก้ได้ตามบทบาทเดิม) / <b>แก้ได้ทุกงาน</b> (รวมงานของคนอื่น แต่ลบไม่ได้) · กด ▸ เพื่อตั้งชั้นย่อย ตั้งที่ตัวแม่แล้วรายการย่อยได้ตาม รวมถึงที่เพิ่มทีหลัง · งานที่คนนั้นสร้าง สั่ง หรือรับผิดชอบ ยังเห็นเสมอแม้อยู่นอกพื้นที่ · สถานที่ที่มี 🔒 ยังใช้รายชื่อของสถานที่นั้น</li><li>แก้สถานที่ ส่วน แผนก ประเภทงาน การประชุม และโดเมนอีเมล · รายการที่เลิกใช้ให้ <b>ซ่อน</b> งานเก่าจะไม่หาย</li><li><b>ลบประเภทงาน:</b> กด <b>ลบ</b> ท้ายรายการ งานใหม่จะเลือกประเภทนั้นไม่ได้ แต่งานเก่ายังแสดงชื่อเดิม · ลบผิด ให้เพิ่มชื่อเดิมกลับมา งานเก่าจะผูกกับประเภทนั้นเหมือนเดิม</li><li><b>สถานที่ 5 ระดับ:</b> Area › สาขา › อาคาร › จุดย่อย › ห้อง ข้ามระดับได้ เช่น Area › อาคาร · กด <b>＋</b> ท้ายรายการเพื่อเพิ่มข้างใต้ · กดแก้ไขเพื่อย้ายไปใต้ที่อื่น งานเดิมตามไปเอง</li>
+  ["ตั้งค่า (ผู้ดูแล)", `<ul><li>อนุมัติคน เลือกบทบาทและแผนก</li><li><b>สิทธิ์รายคนตามสถานที่:</b> ผู้ใช้ → แก้ไข เลือก <b>เห็นทุกสถานที่</b> หรือ <b>เฉพาะที่เลือก</b> แตะชื่อใน <b>เลือกทั้ง Area</b> เพื่อให้เห็นทุกที่ใน Area นั้น (แตะซ้ำ = เอาออก เลือกได้หลาย Area) หรือตั้งแต่ละที่เป็น <b>ไม่เห็น</b> / <b>ดู</b> (แก้ได้ตามบทบาทเดิม) / <b>แก้ได้ทุกงาน</b> (รวมงานของคนอื่น แต่ลบไม่ได้) · กด ▸ เพื่อตั้งชั้นย่อย ตั้งที่ตัวแม่แล้วรายการย่อยได้ตาม รวมถึงที่เพิ่มทีหลัง · งานที่คนนั้นสร้าง สั่ง หรือรับผิดชอบ ยังเห็นเสมอแม้อยู่นอกพื้นที่ · สถานที่ที่มี 🔒 ยังใช้รายชื่อของสถานที่นั้น</li><li>แก้สถานที่ ส่วน แผนก ประเภทงาน การประชุม และโดเมนอีเมล · รายการที่เลิกใช้ให้ <b>ซ่อน</b> งานเก่าจะไม่หาย</li><li><b>ลบประเภทงาน:</b> กด <b>ลบ</b> ท้ายรายการ งานใหม่จะเลือกประเภทนั้นไม่ได้ แต่งานเก่ายังแสดงชื่อเดิม · ลบผิด ให้เพิ่มชื่อเดิมกลับมา งานเก่าจะผูกกับประเภทนั้นเหมือนเดิม</li><li><b>สถานที่ 5 ระดับ:</b> Area › สาขา › อาคาร › จุดย่อย › ห้อง ข้ามระดับได้ เช่น Area › อาคาร · กด <b>＋</b> ท้ายรายการเพื่อเพิ่มข้างใต้ · กดแก้ไขเพื่อย้ายไปใต้ที่อื่น งานเดิมตามไปเอง</li>
     <li>เพิ่มหลายที่พร้อมกัน ใช้ - บอกความลึก เช่น บรรทัด "เหนือ" ตามด้วย "- สาขา 1" และ "-- อาคาร A"</li>
     <li>กด ▾ หน้าชื่อเพื่อย่อรายการย่อย ▸ เพื่อเปิด หรือกด <b>ย่อทั้งหมด</b> / <b>เปิดทั้งหมด</b></li>
     <li>สถานที่เรียงตามตัวอักษรให้เอง · <b>ซ่อน</b> ตัวแม่ = ซ่อนรายการย่อยทั้งหมด · <b>ลบ</b> ได้ถ้าไม่มีงานใช้และไม่มีรายการย่อย</li>
@@ -1003,7 +1004,7 @@ function editUser(p) {
   const m = dialog(`<h2>${esc(p.email)}</h2><label for="un">ชื่อที่แสดง</label><input id="un" name="name" maxlength="80" value="${esc(p.name)}" required>
     <label for="ur">บทบาท</label><select id="ur" name="role" required>${opts([...Object.entries(ROLES), ["off", "ปิดการใช้งาน"]], p.role, p.role === "pending" ? "เลือกบทบาท" : undefined)}</select>
     <label for="ud">แผนก (หัวหน้าส่วนเลือกทั้งส่วนได้)</label><select id="ud" name="dept">${deptOpts(p.dept, "ไม่ระบุ")}</select>
-    <div id="sc"><h3>สิทธิ์ตามสถานที่</h3><div class="seg" id="sa"></div><div id="st"></div><p class="sub">ดู = แก้ได้ตามบทบาทเดิม · แก้ได้ทุกงาน = แก้งานของคนอื่นได้ด้วย แต่ลบไม่ได้ · งานที่คนนี้สร้าง สั่ง หรือรับผิดชอบ เห็นเสมอ · สถานที่ที่มี 🔒 ใช้รายชื่อของสถานที่นั้น</p></div>`, async (v) => {
+    <div id="sc"><h3>สิทธิ์ตามสถานที่</h3><div class="seg" id="sa"></div><div id="sr"></div><div id="st"></div><p class="sub">ดู = แก้ได้ตามบทบาทเดิม · แก้ได้ทุกงาน = แก้งานของคนอื่นได้ด้วย แต่ลบไม่ได้ · งานที่คนนี้สร้าง สั่ง หรือรับผิดชอบ เห็นเสมอ · สถานที่ที่มี 🔒 ใช้รายชื่อของสถานที่นั้น</p></div>`, async (v) => {
     const name = v.get("name").trim(), role = v.get("role"), dept = v.get("dept") || "";
     if (!name || !role) throw { say: "กรอกชื่อและเลือกบทบาท" };
     if (role === "staff" && !dept) throw { say: "Staff ต้องเลือกแผนก" };
@@ -1020,11 +1021,15 @@ function editUser(p) {
   const eff = (id) => chain(id).reduce((a, l) => Math.max(a, RK[pick[l.id]] || 0), all ? 1 : 0);
   const draw = () => {
     q("#sa").innerHTML = chip(all, 'type="button" data-all="1"', "เห็นทุกสถานที่") + chip(!all, 'type="button" data-all="0"', "เฉพาะที่เลือก");
+    const tops = S.cfg.locs.filter((l) => !byId("locs", l.pa));
+    q("#sr").innerHTML = all || !tops.length ? "" : `<p class="lb">เลือกทั้ง Area (แตะได้หลายอัน)</p><div class="wrap">${tops.map((l) => chip(pick[l.id], `type="button" data-ar="${l.id}"`, esc(l.name))).join("")}</div><p class="lb">ตั้งละเอียดรายที่</p>`;
     q("#st").innerHTML = S.cfg.locs.filter((l) => chain(l.id).slice(0, -1).every((x) => open.has(x.id))).map((l) => {
-      const line = chain(l.id), min = line.length > 1 ? eff(line.at(-2).id) : all ? 1 : 0, sub = kids(l.id).length, op = open.has(l.id);
-      return `<div class="tn sc" style="padding-left:${(line.length - 1) * 12}px">${sub ? `<button type="button" class="tg" data-op="${l.id}" aria-expanded="${op}" aria-label="เปิดหรือย่อ ${esc(l.name)}">${op ? "▾" : "▸"}</button>` : `<span class="tg"></span>`}<span class="rt">${esc(l.name)}${S.cfg.lim[l.id] ? " 🔒" : ""}</span><select data-s="${l.id}" aria-label="${esc(l.name)}"${min === 2 ? " disabled" : ""}>${opts([["0", "ไม่เห็น"], ["1", "ดู"], ["2", "แก้ได้ทุกงาน"]].slice(min), String(eff(l.id)))}</select></div>`;
+      const line = chain(l.id), min = line.length > 1 ? eff(line.at(-2).id) : all ? 1 : 0, sub = kids(l.id).length, op = open.has(l.id), n = desc(l.id).length, some = desc(l.id).filter((x) => pick[x.id]).length;
+      const note = !n ? "" : eff(l.id) ? `รวม ${n} ที่ย่อย` : some ? "เลือกไว้บางที่" : "";
+      return `<div class="tn sc" style="padding-left:${(line.length - 1) * 12}px">${sub ? `<button type="button" class="tg" data-op="${l.id}" aria-expanded="${op}" aria-label="เปิดหรือย่อ ${esc(l.name)}">${op ? "▾" : "▸"}</button>` : `<span class="tg"></span>`}<span class="rt">${esc(l.name)}${S.cfg.lim[l.id] ? " 🔒" : ""}${note ? `<span class="sub">${note}</span>` : ""}</span><select data-s="${l.id}" aria-label="${esc(l.name)}"${min === 2 ? " disabled" : ""}>${opts([["0", "ไม่เห็น"], ["1", "ดู"], ["2", "แก้ได้ทุกงาน"]].slice(min), String(eff(l.id)))}</select></div>`;
     }).join("") || `<p class="muted">ยังไม่มีสถานที่</p>`;
     m.querySelectorAll("[data-all]").forEach((b) => b.onclick = () => { all = b.dataset.all === "1"; draw(); });
+    m.querySelectorAll("[data-ar]").forEach((b) => b.onclick = () => { const id = b.dataset.ar; pick[id] ? delete pick[id] : (pick[id] = "v"); draw(); q(`[data-ar="${id}"]`).focus(); });
     m.querySelectorAll("[data-op]").forEach((b) => b.onclick = () => { const id = b.dataset.op; open.has(id) ? open.delete(id) : open.add(id); draw(); });
     m.querySelectorAll("[data-s]").forEach((x) => x.onchange = () => { const id = x.dataset.s; delete pick[id]; if (+x.value > eff(id)) pick[id] = x.value === "2" ? "e" : "v"; draw(); dropdowns(); q(`[data-s="${id}"]`).focus(); });
   };
