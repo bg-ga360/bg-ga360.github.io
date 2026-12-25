@@ -312,7 +312,7 @@ try:
         mk.n+=1; i=f"scope{mk.n}"; g.evaluate("""async([i,n,l,to])=>{const f=__fs,b=f.writeBatch();b.set(f.doc({},'tasks',i),{t:n,d:'',type:'',loc:l,dept:'',to,by:'u_boss',cr:'u_boss',due:'',urg:false,meets:[],lim:false,see:[...new Set(['u_boss',to].filter(Boolean))],st:'new',why:'',open:true,doneAt:0,doneMon:'',at:Date.now(),cm:0,lc:null,ph:[],th:'',up:0,upBy:''});await b.commit()}""",[i,n,l,to]); return i
     mk.n=0; I={l["name"]:l["id"] for l in db()["locs"]}; fac=I["โรงงาน"]
     a1=mk("งานในตึก",bd); a2=mk("งานที่แม่",ho); a3=mk("งานโรงงาน",fac); a4=mk("งานโรงงานของช่าง",fac,"u_s2")
-    def user(e): go("#/"); go("#/settings"); g.click("[data-k=users] summary") if not g.is_visible(f"[data-u=u_{e}]") else None; g.click(f"[data-u=u_{e}]"); g.wait_for_selector("#st")
+    def user(e): go("#/"); go("#/settings"); g.click("[data-k=users] summary") if not g.is_visible(f"[data-u=u_{e}]") else None; g.click(f"[data-u=u_{e}]"); g.wait_for_selector("#st",state="attached")
     def save(): g.click("dialog .pri"); closed()
     user("s2"); ck("ค่าเริ่มต้นเห็นทุกสถานที่","on" in g.get_attribute("dialog [data-all='1']","class") and "sl" not in D("users/u_s2")); g.click("dialog [data-all='0']"); g.click("dialog .pri"); g.wait_for_timeout(150); ck("เฉพาะที่เลือกต้องเลือกอย่างน้อย 1 ที่","ยังไม่ได้เลือก" in g.inner_text("dialog .msg"))
     g.click(f"dialog [data-op='{ho}']"); g.select_option(f"[data-s='{br}']","1"); g.click(f"dialog [data-op='{br}']"); ck("ลูกได้ตามแม่",g.input_value(f"[data-s='{bd}']")=="1" and g.locator(f"[data-s='{bd}'] option").count()==2)
@@ -344,5 +344,8 @@ try:
     g.click(f"dialog [data-ar='{fac}']"); g.locator("#sc").scroll_into_view_if_needed(); g.screenshot(path="s30.png"); g.click(f"dialog [data-ar='{fac}']"); save(); u=D("users/u_s2"); ck("บันทึกทั้ง Area คงที่ย่อยที่ให้แก้ไว้",u["pick"]=={ho:"v",bd:"e"} and {ho,br,bd,room}<=set(u["sl"]) and fac not in u["sl"])
     login("s2"); go("#/"); g.wait_for_timeout(200); t=g.inner_text("#list"); ck("เห็นทุกงานใน Area","งานที่แม่" in t and t.count("งานโรงงาน")==1)
     login("boss"); user("s2"); g.click("dialog [data-all='1']"); save()
+    # ---------- v1.30 บอกเหตุผลที่ตั้งสิทธิ์ไม่ได้ ----------
+    user("boss"); ck("ผู้ดูแลมีข้อความบอกเหตุผล","จึงจำกัดไม่ได้" in g.inner_text("#sn") and not g.is_visible("#sc")); g.locator("#sn").scroll_into_view_if_needed(); g.screenshot(path="s40.png")
+    g.select_option("#ur","staff"); ck("เปลี่ยนบทบาทแล้วตั้งสิทธิ์ได้ทันที",g.is_visible("#sc") and not g.is_visible("#sn"))
     print("errs",errs); b.close()
 finally: srv.kill()
