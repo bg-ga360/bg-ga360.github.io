@@ -148,3 +148,7 @@ select:disabled,input:disabled{opacity:.55}
 #rep .ck{justify-content:space-between}
 #rdl{text-decoration:none;text-align:center}
 .reppv{display:grid;gap:8px;margin:12px 0}.reppv img{width:100%;border:1px solid var(--line)}
+/* ---------- v1.35 เลื่อนดูงานในรายการ ---------- */
+.step{position:sticky;top:0;z-index:8;display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr);align-items:center;gap:12px;margin:-16px -12px 8px;padding:8px 12px;background:var(--bg)}
+.step .btn{width:100%;max-width:112px;padding-inline:8px;min-height:40px;color:var(--link)}.step .btn:last-child{justify-self:end}.step .btn:disabled{color:var(--muted)}
+.step span{min-width:64px;text-align:center;font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}.step b{font-size:18px;color:var(--ink)}

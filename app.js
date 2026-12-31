@@ -9,9 +9,10 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 
-const APP_VERSION = "1.34";
+const APP_VERSION = "1.35";
 // บันทึกเวอร์ชันสำหรับผู้พัฒนา ไม่แสดงในแอป
 const CHANGELOG = [
+  ["1.35", "หน้ารายละเอียดงาน: ปุ่มก่อนหน้า/ถัดไป เลื่อนดูงานตามรายการที่กรองไว้ พร้อมเลขบอกว่าเป็นงานที่เท่าไหร่จากทั้งหมด"],
   ["1.34", "จอคอมพิวเตอร์: รายการงานเรียงแถวเดียว งานละ 1 บรรทัด ไล่จากบนลงล่าง มือถือเหมือนเดิม"],
   ["1.33", "หน้าสมัครใช้ Gmail ได้ ไม่ต้องเป็นอีเมลบริษัท ผู้ดูแลเปิดหรือปิดรับ Gmail ได้ในตั้งค่า"],
   ["1.32", "รายงาน PDF ของงานที่เลือก มีตารางสรุป รายละเอียด และรูปแนบ ส่งให้คนนอกระบบทาง LINE ได้"],
@@ -70,6 +71,7 @@ const HELP = [
     <li>ในแผง <b>สีน้ำเงิน</b> = ชั้นที่กำลังเปิดเลือกอยู่ · <b>รูปกรวย</b> หลังชื่อกลุ่ม = กลุ่มนั้นมีการกรองค้างอยู่</li>
     <li><b>ล้าง</b> = เลิกกรองกลุ่มที่เปิดอยู่ (ถ้าไม่ได้เปิดกลุ่มไหน ล้างทุกกลุ่ม) · <b>ปิด</b> = ถอยทีละชั้น เช่น รายการย่อยของสถานที่ → กลุ่ม → แผงตัวกรอง โดยยังกรองอยู่</li>
     <li><b>สถานที่:</b> ติ๊กตัวแม่ = รวมรายการย่อยทั้งหมด · กด ▸ เพื่อเปิดดูรายการย่อย · เครื่องจะจำที่เลือกไว้</li><li><b>ส่วน/แผนก:</b> ติ๊กส่วน = รวมทุกแผนกในส่วนนั้น</li><li>กด <b>เฉพาะงานด่วน</b> เพื่อดูแต่งานด่วน</li></ul>`],
+  ["เลื่อนดูงานทีละงาน", `<ul><li>แตะงานจากรายการ แล้วกด <b>‹ ก่อนหน้า</b> หรือ <b>ถัดไป ›</b> ด้านบนเพื่อไปงานอื่นในรายการเดียวกัน ตามตัวกรองและลำดับที่เห็นตอนแตะ</li><li>ตัวเลขตรงกลาง เช่น <b>3 / 12</b> = งานที่ 3 จากทั้งหมด 12 งานในรายการนั้น</li><li>ใช้ได้กับหน้าหลัก งานของฉัน และประชุม · บนคอมพิวเตอร์กดลูกศร ← → ได้</li><li>กดย้อนกลับของเครื่องครั้งเดียว = กลับไปที่รายการ</li><li>ถ้าเปิดงานจากลิงก์หรือแจ้งเตือน จะไม่มีแถบนี้</li></ul>`],
   ["อัปเดตงาน", `<ul><li>เปิดงาน แล้วกดสถานะ ยังไม่เริ่ม / กำลังทำ / ติดปัญหา / เสร็จ</li><li>ติดปัญหาต้องบอกว่าติดอะไรอยู่ 1 บรรทัด</li>
     <li>แนบรูปก่อนและหลังรวมกันไม่เกิน 4 รูป แอปย่อให้เอง รูปต้นฉบับยังอยู่ในมือถือ</li><li>ใช้รูป JPG, PNG และ HEIC ได้ รูป HEIC ครั้งแรกใช้เวลานานกว่าปกติ เพราะต้องโหลดตัวแปลง</li><li>เลยกำหนด แอปคำนวณให้</li></ul>`],
   ["แก้ไข ลบ และกู้คืนงาน", `<ul><li>แตะงานเพื่อเปิดรายละเอียด ปุ่มอยู่มุมขวาบน: <b>✏️</b> แก้ไข (เห็นเฉพาะงานที่คุณมีสิทธิ์แก้) · <b>🗑️</b> ลบ (เฉพาะผู้ดูแล)</li>
@@ -707,12 +709,41 @@ async function renderMeet() {
 
 // ---------- รายละเอียดงาน ----------
 let cur = null; // { id, t, cs, un }
+// ลำดับงานของรายการที่กดเข้ามา จำไว้ตอนแตะ ตัวเลขจึงไม่ขยับเมื่อเปลี่ยนสถานะงาน
+let seq = [];
+try { const v = JSON.parse(sessionStorage.getItem("ga360.seq")); if (Array.isArray(v)) seq = v; } catch { /* ไม่มีก็ได้ */ }
+view.addEventListener("click", (e) => {
+  const a = e.target.closest("a.row[href^='#/t/']"); if (!a) return;
+  const h = location.hash || "#/";
+  seq = ["#/", "#/mine", "#/meet"].includes(h) ? [...new Set([...view.querySelectorAll("a.row[href^='#/t/']")].map((x) => x.getAttribute("href").slice(4)))] : [];
+  try { sessionStorage.setItem("ga360.seq", JSON.stringify(seq)); } catch { /* ไม่จำก็ใช้ได้ */ }
+});
+function stepBar() {
+  const i = seq.indexOf(cur.id); if (i < 0) return "";
+  const b = (d, l) => `<button class="btn sm" data-go="${d}"${seq[i + d] ? "" : " disabled"}>${l}</button>`;
+  return `<nav class="step" aria-label="เลื่อนดูงานในรายการ">${b(-1, "‹ ก่อนหน้า")}<span aria-label="งานที่ ${i + 1} จาก ${seq.length}"><b>${i + 1}</b> / ${seq.length}</span>${b(1, "ถัดไป ›")}</nav>`;
+}
+function stepBind() {
+  const n = view.querySelector(".step"); if (!n) return;
+  n.style.top = $(".topbar").offsetHeight + "px";
+  n.querySelectorAll("[data-go]").forEach((b) => b.onclick = () => stepTo(+b.dataset.go));
+}
+function stepTo(d) {
+  const i = seq.indexOf(cur?.id), id = i < 0 ? "" : seq[i + d]; if (!id) return;
+  if ($("#cx")?.value.trim() && !confirm("ความเห็นที่พิมพ์ไว้ยังไม่ได้ส่ง ไปงานอื่นเลยไหม?")) return;
+  location.replace("#/t/" + id); // ไม่เพิ่มประวัติ กดย้อนกลับครั้งเดียวถึงรายการ
+}
+addEventListener("keydown", (e) => {
+  const d = { ArrowLeft: -1, ArrowRight: 1 }[e.key];
+  if (!d || e.altKey || e.ctrlKey || e.metaKey || e.shiftKey || !cur || document.querySelector("dialog[open]") || e.target.closest?.("input,textarea,select,[contenteditable]")) return;
+  stepTo(d);
+});
 function closeTask() { cur?.un.forEach((f) => f()); cur = null; }
 function openTask(id) {
   if (cur?.id === id) return drawTask();
   closeTask(); cur = { id, t: undefined, cs: [], un: [], jump: S.jump === id, from: Math.max(seenMap()[id]?.c || 0, NOTI_FROM) };
   S.jump = null;
-  view.innerHTML = `<p class="center muted">กำลังโหลด…</p>`;
+  view.innerHTML = `${stepBar()}<p class="center muted">กำลังโหลด…</p>`; stepBind();
   const c = cur;
   c.un.push(onSnapshot(D("tasks", id), (s) => {
     c.t = s.exists() ? { id, ...s.data() } : null;
@@ -727,11 +758,11 @@ function drawTask() {
   if (!location.hash.startsWith("#/t/") || !S.cfg) return;
   const t = cur.t;
   if (t === undefined) return;
-  if (!t) { view.innerHTML = `<div class="card auth"><h2>เปิดงานนี้ไม่ได้</h2><p>งานถูกลบแล้ว หรือคุณไม่มีสิทธิ์เห็นงานนี้</p><a href="#/">กลับไปรายการงาน</a></div>`; return; }
-  if (t.delAt && !isAdmin()) { view.innerHTML = `<div class="card auth"><h2>งานนี้ถูกลบแล้ว</h2><p>ถ้าต้องการใช้งานนี้อีก ให้ผู้ดูแลกู้คืนจากถังขยะ</p><a href="#/">กลับไปรายการงาน</a></div>`; return; }
+  if (!t) { view.innerHTML = `${stepBar()}<div class="card auth"><h2>เปิดงานนี้ไม่ได้</h2><p>งานถูกลบแล้ว หรือคุณไม่มีสิทธิ์เห็นงานนี้</p><a href="#/">กลับไปรายการงาน</a></div>`; stepBind(); return; }
+  if (t.delAt && !isAdmin()) { view.innerHTML = `${stepBar()}<div class="card auth"><h2>งานนี้ถูกลบแล้ว</h2><p>ถ้าต้องการใช้งานนี้อีก ให้ผู้ดูแลกู้คืนจากถังขยะ</p><a href="#/">กลับไปรายการงาน</a></div>`; stepBind(); return; }
   const ed = canEdit(t), old = $("#cx")?.value || "", foc = document.activeElement?.id === "cx";
   const ph = (k, h) => { const l = t.ph.filter((p) => p.k === k); return l.length || ed ? `<h3>${h}</h3><div class="phs">${l.map((p) => `<span class="phw"><button class="ph" data-ph="${p.id}" aria-label="ดู${h}">…</button>${ed ? `<button class="px" data-del="${p.id}" aria-label="ลบรูป">✕</button>` : ""}</span>`).join("")}${ed && t.ph.length < MAX_PH ? `<button class="ph add" data-add="${k}">＋ รูป</button>` : ""}</div>` : ""; };
-  view.innerHTML = `<article class="card">${t.delAt ? `<p class="note"><b>อยู่ในถังขยะ</b> · ${trashLeft(t)}<br>${esc(who(t.delBy))} ลบเมื่อ ${fTime(t.delAt)}</p>` : ""}<div class="dtop"><div class="bds">${badge(t)}</div>${canFull(t) ? `<a class="ib" href="#/edit/${t.id}" aria-label="แก้ไขงาน">✏️</a>` : ""}${canTrash(t) ? `<button class="ib" id="rm" aria-label="ลบงาน">🗑️</button>` : ""}</div><h2>${esc(t.t)}</h2>${t.d ? `<p class="pre">${esc(t.d)}</p>` : ""}
+  view.innerHTML = `${stepBar()}<article class="card">${t.delAt ? `<p class="note"><b>อยู่ในถังขยะ</b> · ${trashLeft(t)}<br>${esc(who(t.delBy))} ลบเมื่อ ${fTime(t.delAt)}</p>` : ""}<div class="dtop"><div class="bds">${badge(t)}</div>${canFull(t) ? `<a class="ib" href="#/edit/${t.id}" aria-label="แก้ไขงาน">✏️</a>` : ""}${canTrash(t) ? `<button class="ib" id="rm" aria-label="ลบงาน">🗑️</button>` : ""}</div><h2>${esc(t.t)}</h2>${t.d ? `<p class="pre">${esc(t.d)}</p>` : ""}
     ${t.st === "stuck" ? `<p class="note"><b>ติดอะไรอยู่:</b> ${esc(t.why)}</p>` : ""}
     <dl><dt>ประเภทงาน</dt><dd>${esc(nm("types", t.type) || "ไม่ระบุ")}</dd><dt>สถานที่</dt><dd>${esc(path(t.loc))}</dd><dt>ผู้รับผิดชอบ</dt><dd>${t.to ? esc(who(t.to)) : "รอมอบหมาย"}</dd><dt>แผนก</dt><dd>${esc(deptName(t.dept) || "-")}</dd>
       <dt>ผู้สั่งงาน</dt><dd>${esc(who(t.by))}</dd><dt>กำหนดเสร็จ</dt><dd>${fDate(t.due)}</dd>${t.meets.length ? `<dt>ประชุม</dt><dd>${t.meets.map((m) => esc(nm("meets", m))).join(", ")}</dd>` : ""}
@@ -742,6 +773,7 @@ function drawTask() {
     <div class="acts">${t.delAt ? `<button class="btn pri" id="rs">กู้คืนงาน</button><a class="btn" href="#/trash">ไปที่ถังขยะ</a>` : t.lim ? "" : `<button class="btn" id="ln">แชร์ไป LINE</button><button class="btn" id="cp">คัดลอกข้อความ</button>`}</div></article>
     <section class="card"><h3 class="top">ความเห็นและประวัติ</h3>${canComment(t) ? `<form id="cf"><label for="cx">เพิ่มความเห็น</label><textarea id="cx" maxlength="2000" required></textarea><button class="btn pri">ส่งความเห็น</button></form>` : ""}
     <ul class="tl">${cur.cs.map((c) => `<li class="${c.k}${c.k === "c" && t.to === uid() && c.by !== uid() && c.at > cur.from ? " new" : ""}"><span class="sub">${esc(who(c.by))} · ${fTime(c.at)}</span><br><span class="pre">${esc(c.k === "s" ? logText(c.x) : c.x)}</span></li>`).join("")}</ul></section>`;
+  stepBind();
   if ($("#cx")) { $("#cx").value = old; if (foc) $("#cx").focus(); }
   if (!document.hidden) { markSeen(t); drawBell(); }
   // มาจากแจ้งเตือนความเห็น: รอให้ความเห็นล่าสุดโหลดก่อนแล้วเลื่อนไปหา
