@@ -9,9 +9,10 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 
-const APP_VERSION = "1.36";
+const APP_VERSION = "1.37";
 // บันทึกเวอร์ชันสำหรับผู้พัฒนา ไม่แสดงในแอป
 const CHANGELOG = [
+  ["1.37", "ส่ง LINE ทีละงานพร้อมรูปได้"],
   ["1.36", "แตะเลือกงานในหน้าหลักแล้วส่งออกเป็น PDF, Excel หรือข้อความ LINE (ข้อความยาวแบ่งเป็นส่วนให้)"],
   ["1.35", "หน้ารายละเอียดงาน: ปุ่มก่อนหน้า/ถัดไป เลื่อนดูงานตามรายการที่กรองไว้ พร้อมเลขบอกว่าเป็นงานที่เท่าไหร่จากทั้งหมด"],
   ["1.34", "จอคอมพิวเตอร์: รายการงานเรียงแถวเดียว งานละ 1 บรรทัด ไล่จากบนลงล่าง มือถือเหมือนเดิม"],
@@ -82,7 +83,7 @@ const HELP = [
     <li><b>ล้างถังขยะ</b> = ลบถาวรทุกงานในถังทันที ถาม 2 ครั้งเช่นกัน และกู้คืนไม่ได้</li></ul>`],
   ["แชร์แอปให้เพื่อน", `<p>ไปที่ <b>ตั้งค่า → 📲 แชร์แอปให้เพื่อน</b> ให้เพื่อนใช้กล้องมือถือสแกน <b>QR Code</b> หรือกด <b>คัดลอกลิงก์</b> / <b>ส่งไป LINE</b> · เพื่อนต้องสมัครและรอผู้ดูแลอนุมัติก่อนจึงเห็นงาน</p>`],
   ["ใช้คู่กับ LINE", `<p>คุยและส่งรูปใน LINE ได้ตามปกติ แต่ <b>งานที่ต้องตาม ต้องอยู่ในแอป</b> เปิดงานแล้วกด <b>แชร์ไป LINE</b> เพื่อส่งสรุปพร้อมลิงก์เข้ากลุ่ม งานที่มี 🔒 แชร์ไม่ได้</p>`],
-  ["ส่งออกงาน: PDF, Excel, LINE", `<p>ใช้ส่งงานให้คนที่ไม่ได้อยู่ในระบบ เช่น เลขา</p><ol><li>หน้าหลัก กด <b>☑️ เลือกงานเพื่อส่งออก</b></li><li>แตะการ์ดทีละงาน หรือกด <b>ทั้งหมด</b> เพื่อเลือกทุกงานที่แสดงตามตัวกรอง (เปลี่ยนตัวกรองแล้วเลือกเพิ่มได้ ที่เลือกไว้ไม่หาย)</li><li>กด <b>ส่งออก</b> แล้วเลือก <b>PDF</b> <b>Excel</b> หรือ <b>ข้อความ LINE</b> แล้วกด <b>สร้าง</b></li></ol><ul><li><b>PDF:</b> ตารางสรุป รายละเอียด และรูปก่อน/หลัง ติ๊กใส่ความเห็นได้</li><li><b>Excel:</b> ตารางงาน ไม่มีรูป · ถ้าไม่มีปุ่มส่ง ให้กดบันทึกไฟล์แล้วแนบใน LINE</li><li><b>ข้อความ LINE:</b> ถ้ายาวเกินแอปแบ่งเป็นส่วนให้ ส่งทีละส่วน · คนรับอาจต้องแตะ “อ่านทั้งหมด” ถ้าข้อความยาว · งานเยอะมากใช้ PDF หรือ Excel อ่านง่ายกว่า</li></ul><p>งานที่มี 🔒 ไม่ส่งออกจากหน้านี้ · ส่งออกไปแล้วเรียกคืนไม่ได้ ตรวจก่อนส่ง</p>`],
+  ["ส่งออกงาน: PDF, Excel, LINE", `<p>ใช้ส่งงานให้คนที่ไม่ได้อยู่ในระบบ เช่น เลขา</p><ol><li>หน้าหลัก กด <b>☑️ เลือกงานเพื่อส่งออก</b></li><li>แตะการ์ดทีละงาน หรือกด <b>ทั้งหมด</b> เพื่อเลือกทุกงานที่แสดงตามตัวกรอง (เปลี่ยนตัวกรองแล้วเลือกเพิ่มได้ ที่เลือกไว้ไม่หาย)</li><li>กด <b>ส่งออก</b> แล้วเลือก <b>PDF</b> <b>Excel</b> หรือ <b>ข้อความ LINE</b> แล้วกด <b>สร้าง</b></li></ol><ul><li><b>PDF:</b> ตารางสรุป รายละเอียด และรูปก่อน/หลัง ติ๊กใส่ความเห็นได้</li><li><b>Excel:</b> ตารางงาน ไม่มีรูป · ถ้าไม่มีปุ่มส่ง ให้กดบันทึกไฟล์แล้วแนบใน LINE</li><li><b>ส่งทีละงานพร้อมรูป:</b> เลือก ข้อความ LINE แล้วติ๊ก <b>ส่งทีละงาน พร้อมรูป</b> กด <b>① ส่งข้อความ</b> เลือกแชท แล้วกลับมากด <b>② ส่งรูป</b> จากนั้นกด <b>ถัดไป</b></li><li><b>ข้อความ LINE:</b> ถ้ายาวเกินแอปแบ่งเป็นส่วนให้ ส่งทีละส่วน · คนรับอาจต้องแตะ “อ่านทั้งหมด” ถ้าข้อความยาว · งานเยอะมากใช้ PDF หรือ Excel อ่านง่ายกว่า</li></ul><p>งานที่มี 🔒 ไม่ส่งออกจากหน้านี้ · ส่งออกไปแล้วเรียกคืนไม่ได้ ตรวจก่อนส่ง</p>`],
   ["ประชุม", `<p>เมนู <b>ประชุม</b> เลือกชื่อการประชุม จะเห็นงานติดปัญหาและเลยกำหนดก่อน ตามด้วยงานค้าง และงานที่เสร็จใน 7 วัน</p>`],
   ["เพิ่มประเภทงาน (ทุกคน)", `<p>ไปที่ <b>ตั้งค่า → ประเภทงาน → เพิ่มประเภทงาน</b> พิมพ์ชื่อแล้วบันทึก ทุกคนเลือกใช้ได้ทันที · แก้ชื่อ ซ่อน หรือลบ ให้แจ้งผู้ดูแล</p>`],
   ["ตั้งค่า (ผู้ดูแล)", `<ul><li>อนุมัติคน เลือกบทบาทและแผนก</li><li><b>สิทธิ์รายคนตามสถานที่:</b> (ใช้กับหัวหน้า ผู้บริหาร และ Staff ส่วนผู้ดูแลเห็นทุกที่เสมอ) ผู้ใช้ → แก้ไข เลือก <b>เห็นทุกสถานที่</b> หรือ <b>เฉพาะที่เลือก</b> แตะชื่อใน <b>เลือกทั้ง Area</b> เพื่อให้เห็นทุกที่ใน Area นั้น (แตะซ้ำ = เอาออก เลือกได้หลาย Area) หรือตั้งแต่ละที่เป็น <b>ไม่เห็น</b> / <b>ดู</b> (แก้ได้ตามบทบาทเดิม) / <b>แก้ได้ทุกงาน</b> (รวมงานของคนอื่น แต่ลบไม่ได้) · กด ▸ เพื่อตั้งชั้นย่อย ตั้งที่ตัวแม่แล้วรายการย่อยได้ตาม รวมถึงที่เพิ่มทีหลัง · งานที่คนนั้นสร้าง สั่ง หรือรับผิดชอบ ยังเห็นเสมอแม้อยู่นอกพื้นที่ · สถานที่ที่มี 🔒 ยังใช้รายชื่อของสถานที่นั้น</li><li>แก้สถานที่ ส่วน แผนก ประเภทงาน การประชุม และโดเมนอีเมล · รายการที่เลิกใช้ให้ <b>ซ่อน</b> งานเก่าจะไม่หาย</li><li><b>ลบประเภทงาน:</b> กด <b>ลบ</b> ท้ายรายการ งานใหม่จะเลือกประเภทนั้นไม่ได้ แต่งานเก่ายังแสดงชื่อเดิม · ลบผิด ให้เพิ่มชื่อเดิมกลับมา งานเก่าจะผูกกับประเภทนั้นเหมือนเดิม</li><li><b>สถานที่ 5 ระดับ:</b> Area › สาขา › อาคาร › จุดย่อย › ห้อง ข้ามระดับได้ เช่น Area › อาคาร · กด <b>＋</b> ท้ายรายการเพื่อเพิ่มข้างใต้ · กดแก้ไขเพื่อย้ายไปใต้ที่อื่น งานเดิมตามไปเอง</li>
@@ -1412,7 +1413,7 @@ async function renderReport() {
   const count = () => { const n = picked().length; $("#rgo").textContent = `สร้าง ${{ pdf: "PDF", xls: "ไฟล์ Excel", line: "ข้อความ" }[repFmt]} (${n} งาน)`; $("#rgo").disabled = !n; $("#rall").checked = n === ts.length; repClear(); };
   const opt = () => {
     $("#ropt").innerHTML = repFmt === "pdf" ? `<label class="ck"><span>ใส่ความเห็นในงานด้วย</span><input type="checkbox" id="rcm"></label>`
-      : repFmt === "line" ? `<label class="ck"><span>ใส่รายละเอียดแต่ละงาน (ข้อความยาวขึ้น)</span><input type="checkbox" id="rfull"></label>` : `<p class="sub">ไฟล์ .xlsx เป็นตาราง ไม่มีรูป</p>`;
+      : repFmt === "line" ? `<label class="ck"><span>ส่งทีละงาน พร้อมรูป</span><input type="checkbox" id="rone"></label><label class="ck"><span>ใส่รายละเอียดแต่ละงาน (ข้อความยาวขึ้น)</span><input type="checkbox" id="rfull"></label>` : `<p class="sub">ไฟล์ .xlsx เป็นตาราง ไม่มีรูป</p>`;
     view.querySelectorAll("#ropt input").forEach((c) => c.onchange = repClear);
     count();
   };
@@ -1423,7 +1424,7 @@ async function renderReport() {
   $("#rgo").onclick = (e) => run(e.target, async () => {
     repClear();
     const sel = picked(), out = $("#rout");
-    if (repFmt === "line") return lineOut(out, sel, label, $("#rfull").checked);
+    if (repFmt === "line") return $("#rone").checked ? lineSteps(out, sel, $("#rfull").checked) : lineOut(out, sel, label, $("#rfull").checked);
     if (repFmt === "xls") return fileOut(out, new File([makeXlsx(xlsRows(sel))], `GA360-${today()}.xlsx`, { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), "Excel", `<p><b>เสร็จแล้ว ${sel.length} งาน</b></p>`);
     out.innerHTML = `<p class="muted" role="status">กำลังสร้าง…</p>`;
     let r;
@@ -1449,12 +1450,13 @@ function fileOut(out, file, kind, head, tail = "") {
 // ---------- ข้อความ LINE ----------
 // แบ่งเป็นส่วนๆ ไม่ให้ยาวเกิน 1 ข้อความ โดยไม่ตัดกลางงาน
 const LINE_MAX = 4500;
+function lineBlock(t, i, full) {
+  const info = [path(t.loc), ST[t.st] + (late(t) ? " เลยกำหนด" : ""), t.to ? who(t.to) : "รอมอบหมาย", t.due ? "กำหนด " + fDate(t.due) : ""].filter(Boolean).join(" · ");
+  const more = [t.st === "stuck" && t.why ? `ติด: ${t.why}` : "", full && t.d ? t.d : ""].filter(Boolean).join("\n");
+  return `${i + 1}. ${t.urg && t.open ? "[ด่วน] " : ""}${t.t}\n${info}${more ? "\n" + more : ""}`.slice(0, LINE_MAX - 200);
+}
 function lineParts(ts, label, full) {
-  const blocks = ts.map((t, i) => {
-    const info = [path(t.loc), ST[t.st] + (late(t) ? " เลยกำหนด" : ""), t.to ? who(t.to) : "รอมอบหมาย", t.due ? "กำหนด " + fDate(t.due) : ""].filter(Boolean).join(" · ");
-    const more = [t.st === "stuck" && t.why ? `ติด: ${t.why}` : "", full && t.d ? t.d : ""].filter(Boolean).join("\n");
-    return `${i + 1}. ${t.urg && t.open ? "[ด่วน] " : ""}${t.t}\n${info}${more ? "\n" + more : ""}`.slice(0, LINE_MAX - 200);
-  });
+  const blocks = ts.map((t, i) => lineBlock(t, i, full));
   const parts = [];
   let cur = `📋 ${label} ${ts.length} งาน (${fDay(new Date())})`;
   for (const b of blocks) {
@@ -1468,16 +1470,48 @@ function lineOut(out, ts, label, full) {
   const parts = lineParts(ts, label, full), n = parts.length;
   out.innerHTML = `<p><b>${n > 1 ? `ข้อความยาว แบ่งเป็น ${n} ส่วน ส่งทีละส่วนตามลำดับ` : "ข้อความพร้อมส่ง"}</b></p>` + parts.map((p, i) => `<div class="lpart"><p class="sub">${n > 1 ? `ส่วนที่ ${i + 1} · ` : ""}${p.length.toLocaleString("en-US")} ตัวอักษร</p><pre>${esc(p)}</pre>
     <div class="acts"><button class="btn pri" data-send="${i}">ส่ง (เลือก LINE)</button><button class="btn" data-copy="${i}">คัดลอก</button></div></div>`).join("");
-  const copy = (i) => navigator.clipboard.writeText(parts[i]).then(() => toast("คัดลอกแล้ว วางใน LINE ได้เลย"), () => toast("คัดลอกไม่ได้ กดค้างที่ข้อความแล้วคัดลอกเอง"));
-  out.querySelectorAll("[data-copy]").forEach((b) => b.onclick = () => copy(+b.dataset.copy));
-  out.querySelectorAll("[data-send]").forEach((b) => b.onclick = () => {
-    const i = +b.dataset.send, url = "https://line.me/R/share?text=" + encodeURIComponent(parts[i]);
-    const done = () => { b.textContent = "ส่งแล้ว ✓ (ส่งอีกครั้ง)"; };
-    if (navigator.share) return navigator.share({ text: parts[i] }).then(done, (er) => { if (er.name !== "AbortError") copy(i); });
-    // ลิงก์ยาวเกินไป LINE จะตัดข้อความ จึงให้คัดลอกแทน
-    if (url.length > 4000) return copy(i);
-    window.open(url, "_blank", "noopener"); done();
-  });
+  out.querySelectorAll("[data-copy]").forEach((x) => x.onclick = () => copyText(parts[+x.dataset.copy]));
+  out.querySelectorAll("[data-send]").forEach((x) => x.onclick = () => sendText(x, parts[+x.dataset.send]));
+  out.scrollIntoView({ behavior: "smooth" });
+}
+
+const copyText = (text) => navigator.clipboard.writeText(text).then(() => toast("คัดลอกแล้ว วางใน LINE ได้เลย"), () => toast("คัดลอกไม่ได้ กดค้างที่ข้อความแล้วคัดลอกเอง"));
+function sendText(btn, text) {
+  const url = "https://line.me/R/share?text=" + encodeURIComponent(text);
+  const done = () => { btn.textContent = "ส่งแล้ว ✓ (ส่งอีกครั้ง)"; };
+  if (navigator.share) return navigator.share({ text }).then(done, (er) => { if (er.name !== "AbortError") copyText(text); });
+  // ลิงก์ยาวเกินไป LINE จะตัดข้อความ จึงให้คัดลอกแทน
+  if (url.length > 4000) return copyText(text);
+  window.open(url, "_blank", "noopener"); done();
+}
+// ส่งทีละงาน: ข้อความกับรูปแยกปุ่ม เพราะบางแอปรับรูปแล้วทิ้งข้อความ · โหลดรูปให้เสร็จก่อนกด (เมนูแชร์ต้องเปิดจากการแตะโดยตรง)
+function lineSteps(out, ts, full) {
+  const n = ts.length, sent = new Set();
+  const show = async (i) => {
+    const t = ts[i], text = `(${i + 1}/${n}) ${lineBlock(t, i, full).replace(/^\d+\. /, "")}`, ph = [...t.ph].sort((a, b) => (a.k === "a") - (b.k === "a"));
+    out.innerHTML = `<div class="lpart" id="lstep"><div class="lnav"><button class="btn sm" id="lprev"${i ? "" : " disabled"}>‹ ก่อนหน้า</button><b>งาน ${i + 1}/${n}</b><button class="btn sm" id="lnext"${i < n - 1 ? "" : " disabled"}>ถัดไป ›</button></div>
+      <pre>${esc(text)}</pre><div class="acts"><button class="btn pri" id="ltx">${sent.has("t" + i) ? "ส่งแล้ว ✓ (ส่งอีกครั้ง)" : "① ส่งข้อความ"}</button><button class="btn" id="lcp">คัดลอก</button></div>
+      <div id="lph">${ph.length ? `<p class="muted" role="status">กำลังโหลดรูป…</p>` : `<p class="sub">งานนี้ไม่มีรูป</p>`}</div></div>`;
+    const box = $("#lstep");
+    $("#lprev").onclick = () => show(i - 1); $("#lnext").onclick = () => show(i + 1);
+    $("#lcp").onclick = () => copyText(text);
+    $("#ltx").onclick = (e) => { sent.add("t" + i); sendText(e.target, text); };
+    if (!ph.length) return;
+    const got = (await Promise.all(ph.map(async (p, j) => {
+      try { const url = await photoUrl(t.id, p.id); return { url, k: p.k, file: new File([await (await fetch(url)).blob()], `GA360-${i + 1}-${j + 1}.jpg`, { type: "image/jpeg" }) }; }
+      catch { return null; }
+    }))).filter(Boolean);
+    if (!box.isConnected) return;
+    const files = got.map((g) => g.file), can = files.length > 0 && !!navigator.canShare?.({ files });
+    const label = () => sent.has("p" + i) ? "ส่งรูปแล้ว ✓ (ส่งอีกครั้ง)" : `② ส่งรูป (${files.length})`;
+    $("#lph").innerHTML = `${got.length < ph.length ? `<p class="msg">มีรูป ${ph.length - got.length} รูปโหลดไม่ได้ ต่อเน็ตแล้วลองใหม่</p>` : ""}
+      <div class="phs">${got.map((g) => `<a class="ph" href="${g.url}" download="${g.file.name}" aria-label="บันทึกรูป${g.k === "a" ? "หลัง" : "ก่อน"}"><img src="${g.url}" alt=""></a>`).join("")}</div>
+      ${can ? `<button class="btn pri" id="lsp">${label()}</button>` : got.length ? `<p class="note">เครื่องนี้ส่งรูปจากแอปตรงๆ ไม่ได้ แตะรูปเพื่อบันทึก แล้วแนบในแชท LINE</p>` : ""}`;
+    if (!can) return;
+    $("#lph").querySelectorAll("a.ph").forEach((a) => { a.removeAttribute("download"); a.onclick = (e) => { e.preventDefault(); zoom(a.getAttribute("href")); }; });
+    $("#lsp").onclick = () => navigator.share({ files }).then(() => { sent.add("p" + i); if ($("#lsp")) $("#lsp").textContent = label(); }, (er) => { if (er.name !== "AbortError") toast("ส่งรูปไม่ได้ ลองอีกครั้ง"); });
+  };
+  show(0);
   out.scrollIntoView({ behavior: "smooth" });
 }
 

@@ -161,3 +161,6 @@ select:disabled,input:disabled{opacity:.55}
 .selbar b{flex:1;font-size:14px;white-space:nowrap}.selbar .btn.pri{background:var(--pri);color:#fff}
 .lpart{margin-top:12px}.lpart pre{margin:4px 0 0;padding:10px;max-height:30vh;overflow:auto;background:var(--panel);border-radius:6px;font:inherit;font-size:13px;white-space:pre-wrap;overflow-wrap:anywhere}
 .lpart .acts{margin-top:8px;grid-template-columns:1fr 1fr}
+/* ---------- v1.37 ส่ง LINE ทีละงาน ---------- */
+.lnav{display:flex;align-items:center;justify-content:space-between;gap:8px}.lnav b{font-size:15px}
+#lph{margin-top:12px}
