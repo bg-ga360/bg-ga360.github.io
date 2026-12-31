@@ -142,3 +142,9 @@ select:disabled,input:disabled{opacity:.55}
 /* ---------- v1.28 สิทธิ์รายคน ---------- */
 .wrap{display:flex;flex-wrap:wrap;gap:6px}.lb{margin:12px 0 6px;font-size:13px;color:var(--muted)}
 .sc{padding:4px 0}.sc .rt{overflow-wrap:anywhere}.sc .dd{flex:none;width:148px}
+/* รายงาน PDF */
+.replink{display:block;width:max-content;margin:8px 0 0 auto;text-decoration:none;text-align:center}
+.replist{max-height:50vh;overflow:auto;border-block:1px solid var(--line);margin-bottom:8px}
+#rep .ck{justify-content:space-between}
+#rdl{text-decoration:none;text-align:center}
+.reppv{display:grid;gap:8px;margin:12px 0}.reppv img{width:100%;border:1px solid var(--line)}

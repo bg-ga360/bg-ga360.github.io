@@ -354,5 +354,31 @@ try:
     # ---------- v1.30 บอกเหตุผลที่ตั้งสิทธิ์ไม่ได้ ----------
     user("boss"); ck("ผู้ดูแลมีข้อความบอกเหตุผล","จึงจำกัดไม่ได้" in g.inner_text("#sn") and not g.is_visible("#sc")); g.locator("#sn").scroll_into_view_if_needed(); g.screenshot(path="s40.png")
     g.select_option("#ur","staff"); ck("เปลี่ยนบทบาทแล้วตั้งสิทธิ์ได้ทันที",g.is_visible("#sc") and not g.is_visible("#sn"))
+    # ---------- v1.32 รายงาน PDF ----------
+    login("boss"); go("#/new"); g.fill("#t","ซ่อมหลังคาโรงจอดรถ ฝั่งทิศเหนือ"); g.select_option("#loc",fac); g.fill("#d","หลังคารั่วหลายจุดเมื่อฝนตกหนัก ต้องเปลี่ยนแผ่นหลังคาและตรวจรางน้ำทั้งแนว พร้อมทาสีกันสนิมโครงเหล็ก\nนัดผู้รับเหมาเข้าดูหน้างานก่อนเริ่ม")
+    for n in (1,2):
+        with g.expect_file_chooser() as fc: g.click("#na")
+        fc.value.set_files("pic.heic" if n==2 else "pic.jpg"); g.wait_for_function(f"document.querySelectorAll('#np img').length=={n}",timeout=30000)
+    g.click("form .pri"); g.wait_for_selector("article"); RT=g.evaluate("location.hash").split("/")[-1]
+    g.fill("#cx","ความเห็นทดสอบรายงาน"); g.click("#cf button"); g.wait_for_timeout(300)
+    lk=mk("งานลับในรายงาน",fac); g.evaluate("i=>{const d=JSON.parse(localStorage.getItem('__db'));d['tasks/'+i].lim=true;localStorage.setItem('__db',JSON.stringify(d))}",lk); login("boss")
+    go("#/"); g.wait_for_timeout(200); g.click("a[href='#/report']"); g.wait_for_selector("#rgo")
+    n=g.locator("[data-r]").count(); ck("รายงาน: ติ๊กทุกงานให้ ไม่รวมงานลับ",n>=2 and g.locator("[data-r]:checked").count()==n and "ไม่รวมงาน 🔒 1" in g.inner_text("#rep") and "งานลับในรายงาน" not in g.inner_text("#rep"))
+    g.screenshot(path="rep1.png",full_page=True)
+    g.uncheck("#rall"); ck("รายงาน: ไม่เลือกงาน กดสร้างไม่ได้",g.is_disabled("#rgo")); g.check("#rall"); ck("ปุ่มบอกจำนวนงาน",f"({n} งาน)" in g.inner_text("#rgo"))
+    g.evaluate("()=>{navigator.canShare=()=>true;navigator.share=d=>{window.__shared=d.files[0];return Promise.resolve()}}")
+    g.check("#rcm"); g.click("#rgo"); g.wait_for_selector("#rsh",timeout=30000); pages=g.locator(".reppv img").count()
+    g.click("#rsh"); ck("ส่งไฟล์ PDF ผ่านเมนูแชร์",g.evaluate("window.__shared.type=='application/pdf' && window.__shared.name.endsWith('.pdf')"))
+    with g.expect_download() as d: g.click("#rdl")
+    d.value.save_as("r.pdf"); raw_=open("r.pdf","rb").read()
+    off=int(raw_.split(b"startxref\n")[1].split()[0]); ck("บันทึกไฟล์ PDF ถูกรูปแบบ",raw_.startswith(b"%PDF-") and raw_[off:off+4]==b"xref" and pages>=2 and b"/Count %d/"%pages in raw_)
+    g.screenshot(path="rep2.png")
+    for i in range(pages):
+        u=g.locator(".reppv img").nth(i).get_attribute("src")
+        b64=g.evaluate("async u=>{const b=await (await fetch(u)).arrayBuffer();let s='';new Uint8Array(b).forEach(x=>s+=String.fromCharCode(x));return btoa(s)}",u)
+        open(f"page{i+1}.jpg","wb").write(__import__("base64").b64decode(b64))
+    g.click(f"[data-r='{RT}']"); ck("เปลี่ยนการเลือกแล้วผลเก่าหาย",g.locator("#rsh").count()==0)
+    g.evaluate("()=>{navigator.canShare=()=>false}"); g.click("#rgo"); g.wait_for_selector("#rdl",timeout=30000); ck("ส่งตรงไม่ได้ ให้บันทึกไฟล์",g.locator("#rsh").count()==0 and "บันทึกไฟล์" in g.inner_text("#rout"))
+    g.set_viewport_size({"width":360,"height":740}); ck("หน้ารายงานไม่ล้นจอ",g.evaluate("document.documentElement.scrollWidth")<=360)
     print("errs",errs); b.close()
 finally: srv.kill()

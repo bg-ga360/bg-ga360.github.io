@@ -9,9 +9,10 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 
-const APP_VERSION = "1.31";
+const APP_VERSION = "1.32";
 // บันทึกเวอร์ชันสำหรับผู้พัฒนา ไม่แสดงในแอป
 const CHANGELOG = [
+  ["1.32", "รายงาน PDF ของงานที่เลือก มีตารางสรุป รายละเอียด และรูปแนบ ส่งให้คนนอกระบบทาง LINE ได้"],
   ["1.31", "หน้าหลัก: เลือก Area แล้วมีแถวที่ 2 ให้เลือกสาขาหรือรายการย่อยของ Area นั้น"],
   ["1.30", "หน้าแก้ไขผู้ใช้บอกเหตุผลเมื่อตั้งสิทธิ์ตามสถานที่ไม่ได้ เช่น เป็นผู้ดูแล"],
   ["1.29", "ตั้งสิทธิ์รายคน: มีปุ่มเลือกทั้ง Area ได้ในแตะเดียว"],
@@ -76,6 +77,7 @@ const HELP = [
     <li><b>ล้างถังขยะ</b> = ลบถาวรทุกงานในถังทันที ถาม 2 ครั้งเช่นกัน และกู้คืนไม่ได้</li></ul>`],
   ["แชร์แอปให้เพื่อน", `<p>ไปที่ <b>ตั้งค่า → 📲 แชร์แอปให้เพื่อน</b> ให้เพื่อนใช้กล้องมือถือสแกน <b>QR Code</b> หรือกด <b>คัดลอกลิงก์</b> / <b>ส่งไป LINE</b> · เพื่อนต้องสมัครและรอผู้ดูแลอนุมัติก่อนจึงเห็นงาน</p>`],
   ["ใช้คู่กับ LINE", `<p>คุยและส่งรูปใน LINE ได้ตามปกติ แต่ <b>งานที่ต้องตาม ต้องอยู่ในแอป</b> เปิดงานแล้วกด <b>แชร์ไป LINE</b> เพื่อส่งสรุปพร้อมลิงก์เข้ากลุ่ม งานที่มี 🔒 แชร์ไม่ได้</p>`],
+  ["รายงาน PDF ส่งทาง LINE", `<p>ใช้ส่งงานให้คนที่ไม่ได้อยู่ในระบบ เช่น เลขา</p><ol><li>หน้าหลัก กรองงานที่ต้องการ (พื้นที่ ค้าง เสร็จ ฯลฯ) แล้วกด <b>📄 รายงาน PDF</b></li><li>เอาเครื่องหมายออกจากงานที่ไม่ส่ง ถ้าต้องการความเห็นในงานให้ติ๊ก <b>ใส่ความเห็นในงานด้วย</b></li><li>กด <b>สร้าง PDF</b> ดูตัวอย่าง แล้วกด <b>ส่งไฟล์ (เลือก LINE)</b> หรือ <b>บันทึกไฟล์ PDF</b></li></ol><p>ไฟล์มีตารางสรุป รายละเอียดแต่ละงาน และรูปก่อน/หลัง · งานที่มี 🔒 ไม่ใส่ในรายงาน · ส่งออกไปแล้วเรียกคืนไม่ได้ ตรวจก่อนส่ง</p>`],
   ["ประชุม", `<p>เมนู <b>ประชุม</b> เลือกชื่อการประชุม จะเห็นงานติดปัญหาและเลยกำหนดก่อน ตามด้วยงานค้าง และงานที่เสร็จใน 7 วัน</p>`],
   ["เพิ่มประเภทงาน (ทุกคน)", `<p>ไปที่ <b>ตั้งค่า → ประเภทงาน → เพิ่มประเภทงาน</b> พิมพ์ชื่อแล้วบันทึก ทุกคนเลือกใช้ได้ทันที · แก้ชื่อ ซ่อน หรือลบ ให้แจ้งผู้ดูแล</p>`],
   ["ตั้งค่า (ผู้ดูแล)", `<ul><li>อนุมัติคน เลือกบทบาทและแผนก</li><li><b>สิทธิ์รายคนตามสถานที่:</b> (ใช้กับหัวหน้า ผู้บริหาร และ Staff ส่วนผู้ดูแลเห็นทุกที่เสมอ) ผู้ใช้ → แก้ไข เลือก <b>เห็นทุกสถานที่</b> หรือ <b>เฉพาะที่เลือก</b> แตะชื่อใน <b>เลือกทั้ง Area</b> เพื่อให้เห็นทุกที่ใน Area นั้น (แตะซ้ำ = เอาออก เลือกได้หลาย Area) หรือตั้งแต่ละที่เป็น <b>ไม่เห็น</b> / <b>ดู</b> (แก้ได้ตามบทบาทเดิม) / <b>แก้ได้ทุกงาน</b> (รวมงานของคนอื่น แต่ลบไม่ได้) · กด ▸ เพื่อตั้งชั้นย่อย ตั้งที่ตัวแม่แล้วรายการย่อยได้ตาม รวมถึงที่เพิ่มทีหลัง · งานที่คนนั้นสร้าง สั่ง หรือรับผิดชอบ ยังเห็นเสมอแม้อยู่นอกพื้นที่ · สถานที่ที่มี 🔒 ยังใช้รายชื่อของสถานที่นั้น</li><li>แก้สถานที่ ส่วน แผนก ประเภทงาน การประชุม และโดเมนอีเมล · รายการที่เลิกใช้ให้ <b>ซ่อน</b> งานเก่าจะไม่หาย</li><li><b>ลบประเภทงาน:</b> กด <b>ลบ</b> ท้ายรายการ งานใหม่จะเลือกประเภทนั้นไม่ได้ แต่งานเก่ายังแสดงชื่อเดิม · ลบผิด ให้เพิ่มชื่อเดิมกลับมา งานเก่าจะผูกกับประเภทนั้นเหมือนเดิม</li><li><b>สถานที่ 5 ระดับ:</b> Area › สาขา › อาคาร › จุดย่อย › ห้อง ข้ามระดับได้ เช่น Area › อาคาร · กด <b>＋</b> ท้ายรายการเพื่อเพิ่มข้างใต้ · กดแก้ไขเพื่อย้ายไปใต้ที่อื่น งานเดิมตามไปเอง</li>
@@ -640,7 +642,7 @@ function renderList() {
   const x = view.querySelector(".areas")?.scrollLeft || 0, sub = view.querySelector(".subs"), sx = sub?.scrollLeft || 0, of = sub?.dataset.of;
   view.innerHTML = `<div class="tools">${areaRow()}<div class="srow"><input type="search" id="q" placeholder="ค้นหางาน สถานที่ ชื่อคน" aria-label="ค้นหา" value="${esc(f.txt)}">${filterBtn()}</div>
     ${filterBox()}
-    <div class="chips">${[["open", "ค้าง"], ["late", "เลยกำหนด"], ["stuck", "ติดปัญหา"], ["wait", "รอมอบหมาย"]].map(([k, t]) => chip(f.st === k, `data-st="${k}"`, `${t} ${n(k)}`)).join("")}${chip(f.st === "done", 'data-st="done"', "เสร็จ")}${chip(f.urg, 'id="fu"', "เฉพาะงานด่วน")}</div></div><div id="list"></div>`;
+    <div class="chips">${[["open", "ค้าง"], ["late", "เลยกำหนด"], ["stuck", "ติดปัญหา"], ["wait", "รอมอบหมาย"]].map(([k, t]) => chip(f.st === k, `data-st="${k}"`, `${t} ${n(k)}`)).join("")}${chip(f.st === "done", 'data-st="done"', "เสร็จ")}${chip(f.urg, 'id="fu"', "เฉพาะงานด่วน")}</div></div><a class="btn sm replink" href="#/report">📄 รายงาน PDF</a><div id="list"></div>`;
   if (x) view.querySelector(".areas").scrollLeft = x;
   const sub2 = view.querySelector(".subs"); if (sx && sub2?.dataset.of === of) sub2.scrollLeft = sx;
   view.querySelectorAll("[data-a]").forEach((b) => b.onclick = () => { const id = b.dataset.a; setLocs(!id || (f.loc.length === 1 && f.loc[0] === id) ? [] : [id]); });
@@ -1200,6 +1202,176 @@ function renderWait() {
   $("#out").onclick = logout; if (no) $("#re").onclick = () => { tried = false; stopData(); startMe(); };
 }
 
+// ---------- รายงาน PDF ----------
+// วาดแต่ละหน้าลง canvas (เบราว์เซอร์จัดสระวรรณยุกต์ไทยให้ถูก) แล้วใส่เป็นรูป JPEG ในไฟล์ PDF จึงไม่ต้องใช้ไลบรารีหรือฝังฟอนต์
+const PW = 1240, PH = 1754, PM = 70, PCW = PW - PM * 2;
+const graphemes = (s) => s.match(/[^\p{M}]\p{M}*|\p{M}+/gu) || [];
+const words = (s) => window.Intl?.Segmenter ? [...new Intl.Segmenter("th", { granularity: "word" }).segment(s)].map((x) => x.segment) : s.split(/(\s+)/);
+function wrap(g, text, w) {
+  const out = [];
+  for (const para of String(text ?? "").split("\n")) {
+    let line = "";
+    for (const word of words(para)) {
+      for (const bit of g.measureText(word).width > w ? graphemes(word) : [word]) {
+        if (line && g.measureText(line + bit).width > w) { out.push(line.trimEnd()); line = bit.trimStart(); }
+        else line += bit;
+      }
+    }
+    out.push(line.trimEnd());
+  }
+  return out;
+}
+function pager() {
+  const c = document.createElement("canvas"); c.width = PW; c.height = PH;
+  const g = c.getContext("2d"), pages = [];
+  const P = { g, pages, y: PM, font(size, bold, color = "#1F1C27") { g.font = `${bold ? 700 : 400} ${size}px system-ui, -apple-system, "Noto Sans Thai", sans-serif`; g.fillStyle = color; g.textBaseline = "top"; } };
+  const clear = () => { g.fillStyle = "#fff"; g.fillRect(0, 0, PW, PH); P.y = PM; };
+  P.flush = async () => {
+    P.font(20, false, "#6E625A"); g.fillText(`GA360 · หน้า ${pages.length + 1}`, PM, PH - 50);
+    pages.push(await new Promise((ok, no) => c.toBlob((b) => b ? ok(b) : no({ say: "สร้างหน้ารายงานไม่ได้ ลองเลือกงานให้น้อยลง" }), "image/jpeg", 0.85)));
+    clear();
+  };
+  // ที่เหลือไม่พอ ขึ้นหน้าใหม่
+  P.room = async (h) => { if (P.y + h <= PH - 80) return false; await P.flush(); return true; };
+  P.text = async (text, { size = 26, bold = false, color, x = PM, w = PCW, gap = 6 } = {}) => {
+    P.font(size, bold, color);
+    for (const line of wrap(g, text, w)) { await P.room(size * 1.5); P.font(size, bold, color); g.fillText(line, x, P.y); P.y += size * 1.5; }
+    P.y += gap;
+  };
+  clear();
+  return P;
+}
+// ไฟล์ PDF ขนาด A4 หน้าละ 1 รูป
+async function makePdf(jpgs) {
+  const enc = new TextEncoder(), parts = [], at = [];
+  let len = 0;
+  const put = (x) => { const b = typeof x === "string" ? enc.encode(x) : x; parts.push(b); len += b.length; };
+  const obj = (n, head, data) => { at[n] = len; put(`${n} 0 obj\n${head}\n`); if (data) { put("stream\n"); put(data); put("\nendstream\n"); } put("endobj\n"); };
+  put("%PDF-1.4\n");
+  obj(1, "<</Type/Catalog/Pages 2 0 R>>");
+  obj(2, `<</Type/Pages/Count ${jpgs.length}/Kids[${jpgs.map((_, i) => `${3 + i * 3} 0 R`).join(" ")}]>>`);
+  for (let i = 0; i < jpgs.length; i++) {
+    const n = 3 + i * 3, img = new Uint8Array(await jpgs[i].arrayBuffer()), draw = enc.encode("q 595 0 0 842 0 0 cm /I Do Q");
+    obj(n, `<</Type/Page/Parent 2 0 R/MediaBox[0 0 595 842]/Resources<</XObject<</I ${n + 2} 0 R>>>>/Contents ${n + 1} 0 R>>`);
+    obj(n + 1, `<</Length ${draw.length}>>`, draw);
+    obj(n + 2, `<</Type/XObject/Subtype/Image/Width ${PW}/Height ${PH}/ColorSpace/DeviceRGB/BitsPerComponent 8/Filter/DCTDecode/Length ${img.length}>>`, img);
+  }
+  const x = len;
+  put(`xref\n0 ${at.length}\n0000000000 65535 f \n${at.slice(1).map((o) => String(o).padStart(10, "0") + " 00000 n \n").join("")}trailer\n<</Size ${at.length}/Root 1 0 R>>\nstartxref\n${x}\n%%EOF\n`);
+  return new Blob(parts, { type: "application/pdf" });
+}
+const loadImg = (src) => new Promise((ok, no) => { const i = new Image(); i.onload = () => ok(i); i.onerror = no; i.src = src; });
+async function buildReport(ts, label, withCm, step) {
+  const P = pager(), g = P.g;
+  let missing = 0;
+  await P.text("รายงานงาน GA", { size: 46, bold: true, color: "#1A46BA" });
+  await P.text(`${label} · ${ts.length} งาน\nจัดทำโดย ${S.me.name} · ${fTime(Date.now())}`, { size: 24, color: "#6E625A", gap: 24 });
+  const stat = (t) => `${ST[t.st]}${late(t) ? " · เลยกำหนด" : ""}${t.urg && t.open ? " · ด่วน" : ""}`;
+  const cols = [["#", 60], ["งาน", 330], ["สถานที่", 270], ["ผู้รับผิดชอบ", 170], ["กำหนดเสร็จ", 150], ["สถานะ", 120]];
+  const row = async (cells, head) => {
+    P.font(21, head);
+    const lines = cells.map((c, i) => wrap(g, c, cols[i][1] - 14)), h = Math.max(...lines.map((l) => l.length)) * 31 + 14;
+    if (await P.room(h) && !head) await row(cols.map((c) => c[0]), true);
+    if (head) { g.fillStyle = "#E3EAF8"; g.fillRect(PM, P.y, PCW, h); }
+    P.font(21, head);
+    let x = PM;
+    lines.forEach((l, i) => { l.forEach((s, j) => g.fillText(s, x + 7, P.y + 7 + j * 31)); x += cols[i][1]; });
+    P.y += h; g.fillStyle = "#CFC6BA"; g.fillRect(PM, P.y - 1, PCW, 1);
+  };
+  await row(cols.map((c) => c[0]), true);
+  for (const [i, t] of ts.entries()) await row([String(i + 1), t.t, path(t.loc), t.to ? who(t.to) : "รอมอบหมาย", t.due ? fDate(t.due) : "-", stat(t)]);
+  await P.flush();
+  for (const [i, t] of ts.entries()) {
+    step(i + 1);
+    P.y += P.y > PM ? 30 : 0;
+    await P.room(420);
+    P.font(30, true);
+    const head = wrap(g, `${i + 1}. ${t.t}`, PCW - 32), h = head.length * 45 + 24;
+    g.fillStyle = "#1A46BA"; g.fillRect(PM, P.y, PCW, h);
+    P.font(30, true, "#fff"); head.forEach((s, j) => g.fillText(s, PM + 16, P.y + 12 + j * 45));
+    P.y += h + 14;
+    const info = [["สถานะ", stat(t)], ["ประเภทงาน", nm("types", t.type) || "ไม่ระบุ"], ["สถานที่", path(t.loc) || "-"], ["ผู้รับผิดชอบ", t.to ? who(t.to) : "รอมอบหมาย"], ["แผนก", deptName(t.dept) || "-"], ["ผู้สั่งงาน", who(t.by)], ["สร้างเมื่อ", fTime(t.at)], ["กำหนดเสร็จ", fDate(t.due)]];
+    if (!t.open && t.doneAt) info.push(["เสร็จเมื่อ", fTime(t.doneAt)]);
+    for (const [k, v] of info) {
+      await P.room(39); P.font(24, false, "#6E625A"); g.fillText(k, PM, P.y);
+      await P.text(v, { size: 24, x: PM + 220, w: PCW - 220, gap: 0 });
+    }
+    P.y += 8;
+    if (t.st === "stuck" && t.why) await P.text(`ติดอะไรอยู่: ${t.why}`, { size: 24, bold: true, color: "#7A2616" });
+    if (t.d) { await P.text("รายละเอียด", { size: 24, bold: true, gap: 0 }); await P.text(t.d, { size: 24 }); }
+    for (const [k, title] of [["b", "รูปก่อน"], ["a", "รูปหลัง"]]) {
+      const list = t.ph.filter((p) => p.k === k);
+      for (let n = 0; n < list.length; n += 2) {
+        const imgs = await Promise.all(list.slice(n, n + 2).map(async (p) => { try { return await loadImg(await photoUrl(t.id, p.id)); } catch { missing++; return null; } }));
+        const bw = (PCW - 20) / 2, h = Math.max(60, ...imgs.map((m) => m ? m.height * Math.min(bw / m.width, 540 / m.height) : 0));
+        // ขึ้นหน้าใหม่ต้องบอกว่ารูปเป็นของงานข้อไหน
+        const moved = await P.room(h + (n ? 20 : 60));
+        if (!n || moved) await P.text(moved ? `${title} · ข้อ ${i + 1}. ${t.t}` : title, { size: 24, bold: true, gap: 4 });
+        imgs.forEach((m, j) => {
+          const x = PM + j * (bw + 20);
+          if (!m) { P.font(22, false, "#7A2616"); g.fillText("โหลดรูปนี้ไม่ได้", x, P.y); return; }
+          const s = Math.min(bw / m.width, 540 / m.height);
+          g.drawImage(m, x, P.y, m.width * s, m.height * s);
+        });
+        P.y += h + 20;
+      }
+    }
+    if (withCm && t.cm) {
+      const cs = (await getDocs(collection(db, "tasks", t.id, "c"))).docs.map((d) => d.data()).filter((c) => c.k === "c").sort((a, b) => a.at - b.at);
+      if (cs.length) await P.text("ความเห็น", { size: 24, bold: true, gap: 0 });
+      for (const c of cs) await P.text(`${who(c.by)} (${fTime(c.at)}): ${c.x}`, { size: 22, gap: 2 });
+    }
+  }
+  if (P.y > PM) await P.flush();
+  return { pages: P.pages, pdf: await makePdf(P.pages), missing };
+}
+let repUrls = [];
+const repClear = () => { repUrls.forEach((u) => URL.revokeObjectURL(u)); repUrls = []; const o = $("#rout"); if (o) o.innerHTML = ""; };
+async function renderReport() {
+  repClear();
+  const st = S.f.st;
+  view.innerHTML = `<section class="card" id="rep"><h2>รายงาน PDF</h2><p class="muted">กำลังโหลด…</p></section>`;
+  let all;
+  try { all = st === "done" ? await loadDone(doneMon) : openTasks().filter(TESTS[st]).sort(rank); }
+  catch (e) { view.innerHTML = `<section class="card"><p class="msg">${esc(errText(e))}</p><a href="#/">กลับ</a></section>`; return; }
+  if (location.hash !== "#/report") return;
+  all = all.filter(matchF);
+  const ts = all.filter((t) => !t.lim), locked = all.length - ts.length;
+  const label = { open: "งานค้าง", late: "งานเลยกำหนด", stuck: "งานติดปัญหา", wait: "งานรอมอบหมาย", done: `งานที่เสร็จ ${dfmt(new Date(doneMon + "-01T00:00"), { month: "long", year: "numeric" })}` }[st];
+  view.innerHTML = `<section class="card" id="rep"><h2>รายงาน PDF</h2><p>${esc(label)} ตามตัวกรองหน้าหลัก · เอาเครื่องหมายออกจากงานที่ไม่ต้องการส่ง</p>
+    ${locked ? `<p class="note">ไม่รวมงาน 🔒 ${locked} งาน</p>` : ""}
+    ${ts.length ? `<label class="ck"><span><b>เลือกทั้งหมด</b></span><input type="checkbox" id="rall" checked></label>
+    <div class="replist">${ts.map((t) => `<label class="ck"><span>${esc(t.t)}<br><span class="sub">${esc(path(t.loc))} · ${ST[t.st]}${t.ph.length ? ` · รูป ${t.ph.length}` : ""}</span></span><input type="checkbox" data-r="${t.id}" checked></label>`).join("")}</div>
+    <label class="ck"><span>ใส่ความเห็นในงานด้วย</span><input type="checkbox" id="rcm"></label>
+    <button class="btn pri" id="rgo"></button>` : `<p class="muted">ไม่มีงานตามที่เลือก ลองเปลี่ยนตัวกรองที่หน้าหลัก</p>`}
+    <div id="rout"></div><a href="#/">กลับหน้าหลัก</a></section>`;
+  if (!ts.length) return;
+  const boxes = [...view.querySelectorAll("[data-r]")], picked = () => ts.filter((t, i) => boxes[i].checked);
+  const count = () => { const n = picked().length; $("#rgo").textContent = `สร้าง PDF (${n} งาน)`; $("#rgo").disabled = !n; $("#rall").checked = n === ts.length; repClear(); };
+  $("#rall").onchange = (e) => { boxes.forEach((b) => b.checked = e.target.checked); count(); };
+  boxes.forEach((b) => b.onchange = count);
+  $("#rcm").onchange = repClear;
+  count();
+  $("#rgo").onclick = (e) => run(e.target, async () => {
+    repClear();
+    const sel = picked(), out = $("#rout");
+    out.innerHTML = `<p class="muted" role="status">กำลังสร้าง…</p>`;
+    let r;
+    try { r = await buildReport(sel, label, $("#rcm").checked, (i) => { out.firstChild.textContent = `กำลังสร้าง ${i}/${sel.length}`; }); }
+    catch (er) { out.innerHTML = ""; throw er; }
+    if (!out.isConnected) return;
+    const file = new File([r.pdf], `GA360-report-${today()}.pdf`, { type: "application/pdf" });
+    const url = URL.createObjectURL(file), can = !!navigator.canShare?.({ files: [file] });
+    repUrls = [url, ...r.pages.map((p) => URL.createObjectURL(p))];
+    out.innerHTML = `${r.missing ? `<p class="msg">มีรูป ${r.missing} รูปโหลดไม่ได้ ต่อเน็ตแล้วสร้างใหม่</p>` : ""}<p><b>เสร็จแล้ว ${r.pages.length} หน้า</b></p>
+      ${can ? `<button class="btn pri" id="rsh">ส่งไฟล์ (เลือก LINE)</button>` : `<p class="note">เครื่องนี้ส่งไฟล์จากแอปตรงๆ ไม่ได้ ให้กดบันทึกไฟล์ แล้วแนบในแชท LINE</p>`}
+      <a class="btn${can ? "" : " pri"}" id="rdl" href="${url}" download="${file.name}">บันทึกไฟล์ PDF</a>
+      <div class="reppv">${repUrls.slice(1).map((u, i) => `<img src="${u}" alt="หน้า ${i + 1}">`).join("")}</div>`;
+    if (can) $("#rsh").onclick = () => navigator.share({ files: [file] }).catch((er) => { if (er.name !== "AbortError") toast("ส่งไม่ได้ กดบันทึกไฟล์แล้วแนบใน LINE แทน"); });
+    out.scrollIntoView({ behavior: "smooth" });
+  });
+}
+
 // ---------- แชร์แอป ----------
 // ลิงก์ตายตัว จึงเก็บ QR เป็นเส้นสำเร็จรูป ไม่ต้องโหลดตัวสร้าง QR · ถ้าเปลี่ยนลิงก์ต้องสร้าง APP_QR ใหม่
 const APP_URL = "https://bg-ga360.github.io/?openExternalBrowser=1"; // พารามิเตอร์นี้ให้ LINE เปิดด้วยเบราว์เซอร์ของเครื่อง จะได้ติดตั้งแอปได้
@@ -1248,6 +1420,7 @@ function route() {
   if (!ROLES[S.me?.role]) return renderWait();
   if (!S.cfg || !S.qs.length) return loading();
   if (h === "#/share") return renderShare();
+  if (h === "#/report") return renderReport();
   if (h.startsWith("#/t/")) return openTask(h.slice(4));
   if (h.startsWith("#/edit/")) return renderForm(h.slice(7));
   if (h === "#/new" && S.me.role !== "exec") return renderForm();
@@ -1260,7 +1433,7 @@ function soft() {
   clearTimeout(softT);
   softT = setTimeout(() => {
     const h = location.hash || "#/"; nav(h);
-    const typing = h === "#/new" || h.startsWith("#/edit/") || h === "#/help" || (h === "#/settings" && (setOpen || document.querySelector("dialog")));
+    const typing = h === "#/report" || h === "#/new" || h.startsWith("#/edit/") || h === "#/help" || (h === "#/settings" && (setOpen || document.querySelector("dialog")));
     if (view.querySelector(".center") && !view.querySelector(".tools,.stats,form")) return route();
     if (typing) return;
     if (document.activeElement?.id === "q") return drawList();
