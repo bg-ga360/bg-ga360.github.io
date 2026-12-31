@@ -268,7 +268,7 @@ try:
     g.evaluate(AGE,[T,31,True]); login("s3"); g.wait_for_timeout(300); ck("คนอื่นเปิดแอปไม่ลบ",len(left(T))>1); login("boss"); g.wait_for_timeout(500); ck("ครบ 30 วันลบถาวรพร้อมรูปและความเห็น",left(T)==[])
     opn(T3); g.click("#rm"); twice(); go("#/trash"); g.click("#ct"); g.wait_for_selector("dialog"); g.click("dialog [data-yes]"); g.click("dialog [data-no]"); g.wait_for_timeout(200); ck("ล้างถังขยะยกเลิกครั้งที่สองได้",len(left(T3))>1)
     g.click("#ct"); twice(); ck("ล้างถังขยะลบถาวร งานอื่นยังอยู่",left(T3)==[] and len(left(T4))>1 and "ถังขยะว่าง" in g.inner_text("#view"))
-    g.set_viewport_size({"width":1280,"height":800}); go("#/"); g.wait_for_timeout(200); g.screenshot(path="s7.png")
+    g.set_viewport_size({"width":1280,"height":800}); go("#/"); g.wait_for_timeout(200); g.screenshot(path="s7.png"); ck("จอคอมเรียงงานแถวเดียว",g.locator("#list .row").count()>1 and g.evaluate("new Set([...document.querySelectorAll('#list .row')].map(e=>Math.round(e.getBoundingClientRect().left))).size")==1)
     for h in ("#/","#/mine","#/meet","#/new","#/settings","#/trash"):
         g.set_viewport_size({"width":360,"height":740}); go(h); w=g.evaluate("document.documentElement.scrollWidth"); 
         if w>360: ck("ล้นจอ "+h+str(w),False)

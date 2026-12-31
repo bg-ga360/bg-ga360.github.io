@@ -9,9 +9,10 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 
-const APP_VERSION = "1.33";
+const APP_VERSION = "1.34";
 // บันทึกเวอร์ชันสำหรับผู้พัฒนา ไม่แสดงในแอป
 const CHANGELOG = [
+  ["1.34", "จอคอมพิวเตอร์: รายการงานเรียงแถวเดียว งานละ 1 บรรทัด ไล่จากบนลงล่าง มือถือเหมือนเดิม"],
   ["1.33", "หน้าสมัครใช้ Gmail ได้ ไม่ต้องเป็นอีเมลบริษัท ผู้ดูแลเปิดหรือปิดรับ Gmail ได้ในตั้งค่า"],
   ["1.32", "รายงาน PDF ของงานที่เลือก มีตารางสรุป รายละเอียด และรูปแนบ ส่งให้คนนอกระบบทาง LINE ได้"],
   ["1.31", "หน้าหลัก: เลือก Area แล้วมีแถวที่ 2 ให้เลือกสาขาหรือรายการย่อยของ Area นั้น"],
