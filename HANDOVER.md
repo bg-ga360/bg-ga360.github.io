@@ -1,4 +1,4 @@
-# GA360 — เอกสารส่งต่อ (ณ v1.32)
+# GA360 — เอกสารส่งต่อ (ณ v1.33)
 
 เว็บแอป (PWA) ติดตามงานของฝ่าย General Affairs · https://bg-ga360.github.io · Firebase project `bg-ga360` (Spark, Firestore ที่ asia-southeast3)
 
@@ -17,6 +17,7 @@
 - ลบประเภทงาน (v1.24, ผู้ดูแล) = ติดป้าย `del:true` + `hide:true` บนรายการใน `types` ไม่เอาชื่อออก งานเก่าจึงแสดงได้ · เพิ่มชื่อเดิม = เอา id เดิมกลับ · ห้ามกรอง `del` ออกตอนโหลด config
 - เพิ่มประเภทงาน (v1.25): สมาชิกทุกบทบาทเพิ่มต่อท้ายได้ครั้งละ 1 รายการด้วย `arrayUnion` (`{id,name}` เท่านั้น) rules `addsType` ห้ามแก้หรือลบของเดิม
 - `invites/{email}` อีเมลส่วนตัวที่ผู้ดูแลอนุญาตให้สมัคร
+- เปิดรับ Gmail (v1.33) = มี `gmail.com` ใน `domains` ปุ่มเดียวใน ตั้งค่า → อีเมลที่สมัครได้ (`gmailOn`) ไม่ต้องแก้ rules · คนสมัครยังเป็น `pending` รออนุมัติเสมอ
 - `tasks/{id}` = `t` ชื่อ `d` รายละเอียด `type loc dept urg due` (`type` ว่างหรือไม่มี = ไม่ระบุ) · `cr` คนสร้าง `by` ผู้สั่ง `to` ผู้รับผิดชอบ ("" = รอมอบหมาย) · `st` new/doing/stuck/done `why` · `open doneAt doneMon` · `meets[]` · `lim see[]` · `ph[{id,k:b|a}]` `th` รูปจิ๋ว · `cm lc` ความเห็น · `at up upBy`
 - `tasks/{id}/c` ความเห็น (`k:"c"`) และประวัติ (`k:"s"`) · `tasks/{id}/p` รูปเป็น Bytes (ด้านยาว 1280 px สูงสุด 4 รูป)
 

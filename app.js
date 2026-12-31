@@ -9,9 +9,10 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 
-const APP_VERSION = "1.32";
+const APP_VERSION = "1.33";
 // บันทึกเวอร์ชันสำหรับผู้พัฒนา ไม่แสดงในแอป
 const CHANGELOG = [
+  ["1.33", "หน้าสมัครใช้ Gmail ได้ ไม่ต้องเป็นอีเมลบริษัท ผู้ดูแลเปิดหรือปิดรับ Gmail ได้ในตั้งค่า"],
   ["1.32", "รายงาน PDF ของงานที่เลือก มีตารางสรุป รายละเอียด และรูปแนบ ส่งให้คนนอกระบบทาง LINE ได้"],
   ["1.31", "หน้าหลัก: เลือก Area แล้วมีแถวที่ 2 ให้เลือกสาขาหรือรายการย่อยของ Area นั้น"],
   ["1.30", "หน้าแก้ไขผู้ใช้บอกเหตุผลเมื่อตั้งสิทธิ์ตามสถานที่ไม่ได้ เช่น เป็นผู้ดูแล"],
@@ -48,10 +49,10 @@ const CHANGELOG = [
   ["0.1", "หน้าสมัคร ล็อกอิน ยืนยันอีเมล และลืมรหัสผ่าน"],
 ];
 const HELP = [
-  ["สมัครใช้งาน", `<ol><li>กด <b>สมัครใช้งาน</b> กรอกชื่อ อีเมลบริษัท และตั้งรหัสผ่านใหม่อย่างน้อย 8 ตัว (อย่าใช้ซ้ำกับอีเมลบริษัท)</li>
+  ["สมัครใช้งาน", `<ol><li>กด <b>สมัครใช้งาน</b> กรอกชื่อ อีเมล (แนะนำ Gmail) และตั้งรหัสผ่านใหม่อย่างน้อย 8 ตัว (อย่าใช้ซ้ำกับรหัสผ่านของอีเมล)</li>
     <li>เปิดอีเมล หาอีเมลจาก GA360 <b>ถ้าไม่เจอให้ดูใน Junk Email</b> แล้วกดลิงก์ยืนยัน</li>
     <li>กลับมาที่แอป กด <b>ยืนยันแล้ว ตรวจอีกครั้ง</b> แล้วรอผู้ดูแลอนุมัติ</li></ol>
-    <p>ถ้าลิงก์บอกว่าหมดอายุหรือใช้แล้ว ให้ลองกดตรวจอีกครั้งก่อน ถ้ายังไม่ผ่านค่อยส่งอีเมลใหม่ · คนไม่มีอีเมลบริษัทให้แจ้งผู้ดูแลใส่อีเมลส่วนตัวในรายชื่อก่อน</p>`],
+    <p>ถ้าลิงก์บอกว่าหมดอายุหรือใช้แล้ว ให้ลองกดตรวจอีกครั้งก่อน ถ้ายังไม่ผ่านค่อยส่งอีเมลใหม่ · ถ้าขึ้นว่า <b>อีเมลนี้ยังสมัครไม่ได้</b> ให้แจ้งผู้ดูแล</p><p><b>ผู้ดูแล:</b> ตั้งค่า → อีเมลที่สมัครได้ → <b>เปิดรับ Gmail ทุกคน</b> กดครั้งเดียว ทุกคนที่สมัครยังต้องรอผู้ดูแลอนุมัติก่อนเห็นงาน</p>`],
   ["ชื่อผู้ใช้และเวอร์ชัน", `<ul><li>ชื่อของคุณอยู่แถบด้านบน แตะเพื่อไปหน้าตั้งค่า</li><li>วันที่วันนี้อยู่ใต้ชื่อแอป</li><li><b>รูปแบบวันที่:</b> หน้าตั้งค่า เลือก <b>ภาษาไทย พ.ศ.</b> (23 ธ.ค. 2569) หรือ <b>ภาษาอังกฤษ ค.ศ.</b> (23 Dec 2026) มีผลทุกหน้า ข้อความที่แชร์ และไฟล์ Export · จำแยกแต่ละเครื่อง · หน้าปฏิทินที่เด้งตอนเลือกวันใช้ภาษาตามมือถือ</li><li>เปิดคู่มือได้ที่ ตั้งค่า → คู่มือการใช้งาน</li><li>หน้าตั้งค่า กด <b>ตรวจเวอร์ชัน</b> ถ้ามีเวอร์ชันใหม่ กดปุ่มเดิมอีกครั้งเพื่ออัปเดต</li></ul>`],
   ["แจ้งเตือน 🔔", `<ul><li>กระดิ่งอยู่หลังชื่อคุณบนแถบด้านบน <b>ตัวเลข</b> = เรื่องที่ยังไม่ได้อ่าน</li><li>เตือนเมื่อ <b>มีคนมอบหมายงานให้</b> หรือ <b>มีคนเขียนความเห็น</b> ในงานที่คุณรับผิดชอบ (สิ่งที่คุณทำเองไม่เตือน)</li><li>แตะกระดิ่ง แล้วแตะรายการเพื่อเปิดงาน ถ้าเป็นความเห็น จอจะเลื่อนไปที่ความเห็นให้ และความเห็นใหม่จะมีพื้นสีฟ้า</li><li>เปิดงานแล้วถือว่าอ่านแล้ว · จำแยกแต่ละเครื่อง</li><li>ตัวเลขขึ้นเมื่อเปิดแอปอยู่หรือเปิดเข้ามา <b>ยังไม่เด้งเตือนบนหน้าจอมือถือตอนปิดแอป</b> · นับเฉพาะงานที่ยังไม่เสร็จ</li></ul>`],
   ["เปิดข้อมูลไม่ได้", `<p>กด <b>ลองอีกครั้ง</b> ถ้ายังไม่ได้ให้ออกจากระบบแล้วเข้าใหม่</p>`],
@@ -147,8 +148,8 @@ function renderLogin() {
 function renderSignup() {
   view.innerHTML = `<form class="card auth"><h2>สมัครใช้งาน</h2>
     <label for="nm">ชื่อ-นามสกุล</label><input id="nm" name="name" autocomplete="name" maxlength="80" required>
-    <label for="em">อีเมลบริษัท</label><input id="em" name="email" type="email" autocomplete="username" required>
-    <label for="pw">ตั้งรหัสผ่านใหม่ (อย่างน้อย 8 ตัว ห้ามซ้ำกับอีเมลบริษัท)</label><input id="pw" name="pw" type="password" autocomplete="new-password" minlength="8" required>
+    <label for="em">อีเมล (แนะนำ Gmail)</label><input id="em" name="email" type="email" autocomplete="username" required>
+    <label for="pw">ตั้งรหัสผ่านใหม่ (อย่างน้อย 8 ตัว ห้ามซ้ำกับรหัสผ่านของอีเมล)</label><input id="pw" name="pw" type="password" autocomplete="new-password" minlength="8" required>
     <label for="pw2">พิมพ์รหัสผ่านอีกครั้ง</label><input id="pw2" name="pw2" type="password" autocomplete="new-password" required>
     <p class="msg" role="alert"></p><button class="btn pri">สมัคร</button>
     <div class="links"><a href="#/">มีบัญชีแล้ว เข้าสู่ระบบ</a></div></form>`;
@@ -937,6 +938,7 @@ async function renderForm(id) {
 // ---------- ตั้งค่า ----------
 const LISTS = { locs: "สถานที่", secs: "ส่วน", depts: "แผนก", types: "ประเภทงาน", meets: "การประชุม" };
 let setOpen = "", users = null, shutLocs = new Set();
+const gmailOn = () => S.cfg.domains.includes("gmail.com");
 function renderSettings() {
   const sec = (k, h, body) => `<details class="card" data-k="${k}"${setOpen === k ? " open" : ""}><summary>${h}</summary>${body}</details>`;
   const item = (l, x) => `<div class="it${x.hide ? " off" : ""}"><span class="rt">${l === "depts" ? `<span class="sub">${esc(nm("secs", x.sec))}</span>` : ""}<b>${esc(x.name)}</b>${S.cfg.lim[x.id] ? `<span class="sub">🔒 เห็นได้ ${S.cfg.lim[x.id].length} คน</span>` : ""}${x.hide ? `<span class="sub">ซ่อนอยู่</span>` : ""}</span>${isAdmin() ? `<button class="btn sm" data-ed="${l}|${x.id}">แก้ไข</button>` : ""}${isAdmin() && l === "types" ? `<button class="btn sm bad" data-rt="${x.id}" aria-label="ลบ ${esc(x.name)}">ลบ</button>` : ""}</div>`;
@@ -951,8 +953,9 @@ function renderSettings() {
       ${sec("users", "ผู้ใช้", `<div id="us"><p class="muted">กำลังโหลด…</p></div>`)}${listSec("locs")}${listSec("secs")}${listSec("depts")}${listSec("types")}${listSec("meets")}
       ${sec("bulk", "เพิ่มหลายรายการพร้อมกัน", `<form id="bk"><label for="bl">เพิ่มเข้า</label><select id="bl"><option value="locs">สถานที่</option><option value="depts">ส่วนและแผนก</option><option value="types">ประเภทงาน</option><option value="meets">การประชุม</option></select>
         <label for="bx">พิมพ์บรรทัดละ 1 รายการ · แผนกให้ขึ้นต้นด้วย - ใต้ชื่อส่วน · สถานที่ย่อยใช้ - บอกความลึก (- สาขา, -- อาคาร)</label><textarea id="bx" rows="6" required></textarea><button class="btn pri">เพิ่มรายการ</button></form>`)}
-      ${sec("mail", "อีเมลที่สมัครได้", `<form id="dm"><label for="dx">โดเมนอีเมลบริษัท (บรรทัดละ 1 โดเมน ไม่ต้องใส่ @)</label><textarea id="dx" rows="3">${esc(S.cfg.domains.join("\n"))}</textarea><button class="btn pri">บันทึกโดเมน</button></form>
-        <form id="iv"><label for="ie">เพิ่มอีเมลส่วนตัวของคนที่ไม่มีอีเมลบริษัท</label><input id="ie" type="email" required><button class="btn">เพิ่มอีเมล</button></form><div id="il"></div>`)}
+      ${sec("mail", "อีเมลที่สมัครได้", `<p class="note">${gmailOn() ? "✅ เปิดรับ Gmail ทุกคนอยู่" : "ยังไม่เปิดรับ Gmail ทั่วไป"}<br><span class="small">ทุกคนที่สมัครต้องรอผู้ดูแลอนุมัติก่อนเห็นงาน</span></p><button class="btn${gmailOn() ? "" : " pri"}" id="gm">${gmailOn() ? "ปิดรับ Gmail" : "เปิดรับ Gmail ทุกคน"}</button>
+        <form id="dm"><label for="dx">โดเมนอีเมลที่สมัครได้ (บรรทัดละ 1 โดเมน ไม่ต้องใส่ @)</label><textarea id="dx" rows="3">${esc(S.cfg.domains.join("\n"))}</textarea><button class="btn pri">บันทึกโดเมน</button></form>
+        <form id="iv"><label for="ie">เพิ่มอีเมลรายคน (ถ้าโดเมนไม่อยู่ในรายการข้างบน)</label><input id="ie" type="email" required><button class="btn">เพิ่มอีเมล</button></form><div id="il"></div>`)}
       ${sec("exp", "Export ข้อมูล", `<p>งานทั้งหมดเป็นไฟล์ CSV เปิดด้วย Excel ได้ ไม่รวมรูป</p><button class="btn pri" id="ex">Export งานทั้งหมด</button>`)}` : listSec("types")}
     ${isAdmin() ? `<a class="card menulink" href="#/trash">🗑️ ถังขยะ${S.trash.length ? ` (${S.trash.length})` : ""}</a>` : ""}<a class="card menulink" href="#/share">📲 แชร์แอปให้เพื่อน</a><a class="card menulink" href="#/help">คู่มือการใช้งาน</a>`;
   $("#out").onclick = logout;
@@ -972,10 +975,13 @@ function renderSettings() {
   view.querySelectorAll("[data-rm]").forEach((b) => b.onclick = () => run(b, () => delLoc(b.dataset.rm)));
   view.querySelectorAll("[data-rt]").forEach((b) => b.onclick = () => run(b, () => delType(b.dataset.rt)));
   $("#bk").onsubmit = (e) => { e.preventDefault(); run(e.submitter, () => bulkAdd($("#bl").value, $("#bx").value)); };
+  $("#gm").onclick = (e) => run(e.target, async () => { const on = gmailOn(), ds = S.cfg.domains.filter((x) => x !== "gmail.com");
+    if (!on) ds.push("gmail.com");
+    await saveCfg({ domains: ds }); S.cfg.domains = ds; if (location.hash === "#/settings") redraw(); toast(on ? "ปิดรับ Gmail แล้ว" : "เปิดรับ Gmail แล้ว"); });
   $("#dm").onsubmit = (e) => { e.preventDefault(); run(e.submitter, async () => {
     const ds = [...new Set($("#dx").value.split(/\s+/).map((x) => lower(x).replace(/^@/, "")).filter(Boolean))];
     if (ds.some((d) => !/^[a-z0-9-]+(\.[a-z0-9-]+)+$/.test(d))) throw { say: "มีโดเมนที่รูปแบบไม่ถูกต้อง" };
-    await saveCfg({ domains: ds }); toast("บันทึกโดเมนแล้ว"); }); };
+    await saveCfg({ domains: ds }); S.cfg.domains = ds; if (location.hash === "#/settings") redraw(); toast("บันทึกโดเมนแล้ว"); }); };
   $("#iv").onsubmit = (e) => { e.preventDefault(); run(e.submitter, async () => { await setDoc(D("invites", lower($("#ie").value)), { by: uid(), at: Date.now() }); $("#ie").value = ""; toast("เพิ่มแล้ว ให้เขาสมัครด้วยอีเมลนี้ได้เลย"); loadInvites(); }); };
   $("#ex").onclick = (e) => run(e.target, exportCsv);
 }
@@ -1197,7 +1203,7 @@ function renderWait() {
   const off = S.me?.role === "off", no = S.me === null;
   view.innerHTML = `<section class="card auth"><h2>${no ? "อีเมลนี้ยังสมัครไม่ได้" : off ? "บัญชีถูกปิดการใช้งาน" : "รอผู้ดูแลอนุมัติ"}</h2>
     <p class="note"><b>${esc(S.me?.name || user.displayName || "")}</b><br>${esc(user.email)}</p>
-    <p>${no ? "ใช้อีเมลบริษัท หรือให้ผู้ดูแลเพิ่มอีเมลนี้ในรายชื่อก่อน" : off ? "ติดต่อผู้ดูแลถ้าต้องการใช้งานอีก" : "ยืนยันอีเมลแล้ว เมื่อผู้ดูแลอนุมัติ หน้านี้จะเปิดแอปให้เอง"}</p>
+    <p>${no ? "แจ้งผู้ดูแลให้เปิดรับอีเมลนี้ แล้วกดลองอีกครั้ง" : off ? "ติดต่อผู้ดูแลถ้าต้องการใช้งานอีก" : "ยืนยันอีเมลแล้ว เมื่อผู้ดูแลอนุมัติ หน้านี้จะเปิดแอปให้เอง"}</p>
     ${no ? `<button class="btn pri" id="re">ลองอีกครั้ง</button>` : ""}<button class="btn" id="out">ออกจากระบบ</button></section>`;
   $("#out").onclick = logout; if (no) $("#re").onclick = () => { tried = false; stopData(); startMe(); };
 }
@@ -1381,7 +1387,7 @@ function renderShare() {
     <svg class="qr" viewBox="-4 -4 41 41" role="img" aria-label="QR Code ลิงก์แอป GA360" shape-rendering="crispEdges"><path fill="#fff" d="M-4-4h41v41h-41z"/><path d="${APP_QR}"/></svg>
     <p>สแกนด้วยกล้องมือถือ</p><p class="sub">${APP_URL}</p>
     <button class="btn pri" id="scp">คัดลอกลิงก์</button><button class="btn" id="sln">ส่งไป LINE</button>
-    <p class="note">เพื่อนต้องสมัครด้วยอีเมลบริษัท แล้วรอผู้ดูแลอนุมัติ</p><a href="#/settings">กลับ</a></section>`;
+    <p class="note">เพื่อนสมัครด้วย Gmail ได้ แล้วรอผู้ดูแลอนุมัติ</p><a href="#/settings">กลับ</a></section>`;
   $("#scp").onclick = () => navigator.clipboard.writeText(APP_URL).then(() => toast("คัดลอกลิงก์แล้ว"), () => toast("คัดลอกไม่ได้ในเบราว์เซอร์นี้"));
   $("#sln").onclick = () => window.open("https://line.me/R/share?text=" + encodeURIComponent(`GA360 ติดตามงาน\n${APP_URL}`), "_blank", "noopener");
 }
