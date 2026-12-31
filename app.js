@@ -9,9 +9,10 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 
-const APP_VERSION = "1.35";
+const APP_VERSION = "1.36";
 // บันทึกเวอร์ชันสำหรับผู้พัฒนา ไม่แสดงในแอป
 const CHANGELOG = [
+  ["1.36", "แตะเลือกงานในหน้าหลักแล้วส่งออกเป็น PDF, Excel หรือข้อความ LINE (ข้อความยาวแบ่งเป็นส่วนให้)"],
   ["1.35", "หน้ารายละเอียดงาน: ปุ่มก่อนหน้า/ถัดไป เลื่อนดูงานตามรายการที่กรองไว้ พร้อมเลขบอกว่าเป็นงานที่เท่าไหร่จากทั้งหมด"],
   ["1.34", "จอคอมพิวเตอร์: รายการงานเรียงแถวเดียว งานละ 1 บรรทัด ไล่จากบนลงล่าง มือถือเหมือนเดิม"],
   ["1.33", "หน้าสมัครใช้ Gmail ได้ ไม่ต้องเป็นอีเมลบริษัท ผู้ดูแลเปิดหรือปิดรับ Gmail ได้ในตั้งค่า"],
@@ -81,7 +82,7 @@ const HELP = [
     <li><b>ล้างถังขยะ</b> = ลบถาวรทุกงานในถังทันที ถาม 2 ครั้งเช่นกัน และกู้คืนไม่ได้</li></ul>`],
   ["แชร์แอปให้เพื่อน", `<p>ไปที่ <b>ตั้งค่า → 📲 แชร์แอปให้เพื่อน</b> ให้เพื่อนใช้กล้องมือถือสแกน <b>QR Code</b> หรือกด <b>คัดลอกลิงก์</b> / <b>ส่งไป LINE</b> · เพื่อนต้องสมัครและรอผู้ดูแลอนุมัติก่อนจึงเห็นงาน</p>`],
   ["ใช้คู่กับ LINE", `<p>คุยและส่งรูปใน LINE ได้ตามปกติ แต่ <b>งานที่ต้องตาม ต้องอยู่ในแอป</b> เปิดงานแล้วกด <b>แชร์ไป LINE</b> เพื่อส่งสรุปพร้อมลิงก์เข้ากลุ่ม งานที่มี 🔒 แชร์ไม่ได้</p>`],
-  ["รายงาน PDF ส่งทาง LINE", `<p>ใช้ส่งงานให้คนที่ไม่ได้อยู่ในระบบ เช่น เลขา</p><ol><li>หน้าหลัก กรองงานที่ต้องการ (พื้นที่ ค้าง เสร็จ ฯลฯ) แล้วกด <b>📄 รายงาน PDF</b></li><li>เอาเครื่องหมายออกจากงานที่ไม่ส่ง ถ้าต้องการความเห็นในงานให้ติ๊ก <b>ใส่ความเห็นในงานด้วย</b></li><li>กด <b>สร้าง PDF</b> ดูตัวอย่าง แล้วกด <b>ส่งไฟล์ (เลือก LINE)</b> หรือ <b>บันทึกไฟล์ PDF</b></li></ol><p>ไฟล์มีตารางสรุป รายละเอียดแต่ละงาน และรูปก่อน/หลัง · งานที่มี 🔒 ไม่ใส่ในรายงาน · ส่งออกไปแล้วเรียกคืนไม่ได้ ตรวจก่อนส่ง</p>`],
+  ["ส่งออกงาน: PDF, Excel, LINE", `<p>ใช้ส่งงานให้คนที่ไม่ได้อยู่ในระบบ เช่น เลขา</p><ol><li>หน้าหลัก กด <b>☑️ เลือกงานเพื่อส่งออก</b></li><li>แตะการ์ดทีละงาน หรือกด <b>ทั้งหมด</b> เพื่อเลือกทุกงานที่แสดงตามตัวกรอง (เปลี่ยนตัวกรองแล้วเลือกเพิ่มได้ ที่เลือกไว้ไม่หาย)</li><li>กด <b>ส่งออก</b> แล้วเลือก <b>PDF</b> <b>Excel</b> หรือ <b>ข้อความ LINE</b> แล้วกด <b>สร้าง</b></li></ol><ul><li><b>PDF:</b> ตารางสรุป รายละเอียด และรูปก่อน/หลัง ติ๊กใส่ความเห็นได้</li><li><b>Excel:</b> ตารางงาน ไม่มีรูป · ถ้าไม่มีปุ่มส่ง ให้กดบันทึกไฟล์แล้วแนบใน LINE</li><li><b>ข้อความ LINE:</b> ถ้ายาวเกินแอปแบ่งเป็นส่วนให้ ส่งทีละส่วน · คนรับอาจต้องแตะ “อ่านทั้งหมด” ถ้าข้อความยาว · งานเยอะมากใช้ PDF หรือ Excel อ่านง่ายกว่า</li></ul><p>งานที่มี 🔒 ไม่ส่งออกจากหน้านี้ · ส่งออกไปแล้วเรียกคืนไม่ได้ ตรวจก่อนส่ง</p>`],
   ["ประชุม", `<p>เมนู <b>ประชุม</b> เลือกชื่อการประชุม จะเห็นงานติดปัญหาและเลยกำหนดก่อน ตามด้วยงานค้าง และงานที่เสร็จใน 7 วัน</p>`],
   ["เพิ่มประเภทงาน (ทุกคน)", `<p>ไปที่ <b>ตั้งค่า → ประเภทงาน → เพิ่มประเภทงาน</b> พิมพ์ชื่อแล้วบันทึก ทุกคนเลือกใช้ได้ทันที · แก้ชื่อ ซ่อน หรือลบ ให้แจ้งผู้ดูแล</p>`],
   ["ตั้งค่า (ผู้ดูแล)", `<ul><li>อนุมัติคน เลือกบทบาทและแผนก</li><li><b>สิทธิ์รายคนตามสถานที่:</b> (ใช้กับหัวหน้า ผู้บริหาร และ Staff ส่วนผู้ดูแลเห็นทุกที่เสมอ) ผู้ใช้ → แก้ไข เลือก <b>เห็นทุกสถานที่</b> หรือ <b>เฉพาะที่เลือก</b> แตะชื่อใน <b>เลือกทั้ง Area</b> เพื่อให้เห็นทุกที่ใน Area นั้น (แตะซ้ำ = เอาออก เลือกได้หลาย Area) หรือตั้งแต่ละที่เป็น <b>ไม่เห็น</b> / <b>ดู</b> (แก้ได้ตามบทบาทเดิม) / <b>แก้ได้ทุกงาน</b> (รวมงานของคนอื่น แต่ลบไม่ได้) · กด ▸ เพื่อตั้งชั้นย่อย ตั้งที่ตัวแม่แล้วรายการย่อยได้ตาม รวมถึงที่เพิ่มทีหลัง · งานที่คนนั้นสร้าง สั่ง หรือรับผิดชอบ ยังเห็นเสมอแม้อยู่นอกพื้นที่ · สถานที่ที่มี 🔒 ยังใช้รายชื่อของสถานที่นั้น</li><li>แก้สถานที่ ส่วน แผนก ประเภทงาน การประชุม และโดเมนอีเมล · รายการที่เลิกใช้ให้ <b>ซ่อน</b> งานเก่าจะไม่หาย</li><li><b>ลบประเภทงาน:</b> กด <b>ลบ</b> ท้ายรายการ งานใหม่จะเลือกประเภทนั้นไม่ได้ แต่งานเก่ายังแสดงชื่อเดิม · ลบผิด ให้เพิ่มชื่อเดิมกลับมา งานเก่าจะผูกกับประเภทนั้นเหมือนเดิม</li><li><b>สถานที่ 5 ระดับ:</b> Area › สาขา › อาคาร › จุดย่อย › ห้อง ข้ามระดับได้ เช่น Area › อาคาร · กด <b>＋</b> ท้ายรายการเพื่อเพิ่มข้างใต้ · กดแก้ไขเพื่อย้ายไปใต้ที่อื่น งานเดิมตามไปเอง</li>
@@ -219,7 +220,7 @@ async function logout() {
 // ---------- ข้อมูล ----------
 // me = users/{uid} · cfg = meta/config · ppl = meta/people.m · qs = งานจากแต่ละ query · done = งานที่เสร็จแยกตามเดือน
 function savedLocs() { try { const v = JSON.parse(localStorage.getItem("ga360.loc")); return Array.isArray(v) ? v : []; } catch { return []; } }
-const S = { me: undefined, cfg: null, ppl: {}, qs: [], done: {}, pend: [], trash: [], err: "",
+const S = { sel: new Map(), picking: false, me: undefined, cfg: null, ppl: {}, qs: [], done: {}, pend: [], trash: [], err: "",
   f: { st: "open", loc: savedLocs(), type: [], dept: [], to: [], box: false, panel: "", open: new Set(), txt: "", urg: false }, mine: "to", meet: "" };
 let starting = false, tried = false, unMe = null, unData = [], dataKey = "";
 const D = (...p) => doc(db, ...p);
@@ -227,7 +228,7 @@ const uid = () => user.uid;
 const isAdmin = () => S.me?.role === "admin";
 const lower = (s) => String(s || "").trim().toLowerCase();
 
-function stopData() { unMe?.(); unMe = null; unData.forEach((f) => f()); unData = []; dataKey = ""; Object.assign(S, { me: undefined, cfg: null, ppl: {}, qs: [], done: {}, pend: [], trash: [], err: "" }); purged = ""; }
+function stopData() { unMe?.(); unMe = null; unData.forEach((f) => f()); unData = []; dataKey = ""; Object.assign(S, { sel: new Map(), picking: false, me: undefined, cfg: null, ppl: {}, qs: [], done: {}, pend: [], trash: [], err: "" }); purged = ""; }
 
 async function startMe() {
   if (unMe || starting) return;
@@ -646,7 +647,7 @@ function renderList() {
   const x = view.querySelector(".areas")?.scrollLeft || 0, sub = view.querySelector(".subs"), sx = sub?.scrollLeft || 0, of = sub?.dataset.of;
   view.innerHTML = `<div class="tools">${areaRow()}<div class="srow"><input type="search" id="q" placeholder="ค้นหางาน สถานที่ ชื่อคน" aria-label="ค้นหา" value="${esc(f.txt)}">${filterBtn()}</div>
     ${filterBox()}
-    <div class="chips">${[["open", "ค้าง"], ["late", "เลยกำหนด"], ["stuck", "ติดปัญหา"], ["wait", "รอมอบหมาย"]].map(([k, t]) => chip(f.st === k, `data-st="${k}"`, `${t} ${n(k)}`)).join("")}${chip(f.st === "done", 'data-st="done"', "เสร็จ")}${chip(f.urg, 'id="fu"', "เฉพาะงานด่วน")}</div></div><a class="btn sm replink" href="#/report">📄 รายงาน PDF</a><div id="list"></div>`;
+    <div class="chips">${[["open", "ค้าง"], ["late", "เลยกำหนด"], ["stuck", "ติดปัญหา"], ["wait", "รอมอบหมาย"]].map(([k, t]) => chip(f.st === k, `data-st="${k}"`, `${t} ${n(k)}`)).join("")}${chip(f.st === "done", 'data-st="done"', "เสร็จ")}${chip(f.urg, 'id="fu"', "เฉพาะงานด่วน")}</div></div><button class="btn sm replink" id="pk">${S.picking ? "✕ เลิกเลือก" : "☑️ เลือกงานเพื่อส่งออก"}</button><div id="list"${S.picking ? ' class="picking"' : ""}></div>${S.picking ? `<div class="selbar"><b id="seln"></b><button class="btn sm" id="selall"></button><button class="btn sm" id="selno">ล้าง</button><button class="btn sm pri" id="selgo">ส่งออก</button></div>` : ""}`;
   if (x) view.querySelector(".areas").scrollLeft = x;
   const sub2 = view.querySelector(".subs"); if (sx && sub2?.dataset.of === of) sub2.scrollLeft = sx;
   view.querySelectorAll("[data-a]").forEach((b) => b.onclick = () => { const id = b.dataset.a; setLocs(!id || (f.loc.length === 1 && f.loc[0] === id) ? [] : [id]); });
@@ -667,22 +668,42 @@ function renderList() {
   });
   view.querySelectorAll("[data-st]").forEach((b) => b.onclick = () => { f.st = b.dataset.st; renderList(); });
   $("#fu").onclick = () => { f.urg = !f.urg; renderList(); };
+  $("#pk").onclick = () => { S.picking = !S.picking; if (!S.picking) S.sel.clear(); renderList(); };
+  if (S.picking) {
+    // โหมดเลือก: แตะการ์ด = เลือก ไม่เปิดงาน · ที่เลือกไว้คงอยู่แม้เปลี่ยนตัวกรอง
+    $("#list").onclick = (e) => { const a = e.target.closest("a.row"); if (!a) return; e.preventDefault(); const id = rowId(a); S.sel.has(id) ? S.sel.delete(id) : S.sel.set(id, findTask(id)); markPicked(); };
+    $("#selall").onclick = () => { $("#list").querySelectorAll("a.row").forEach((a) => S.sel.set(rowId(a), findTask(rowId(a)))); markPicked(); };
+    $("#selno").onclick = () => { S.sel.clear(); markPicked(); };
+    $("#selgo").onclick = () => { location.hash = "#/report"; };
+  }
   drawList();
 }
 let doneMon = monKey();
+const rowId = (a) => a.getAttribute("href").slice(4);
+const findTask = (id) => openTasks().find((t) => t.id === id) || Object.values(S.done).flat().find((t) => t.id === id);
+function markPicked() {
+  if (!S.picking || !$("#seln")) return;
+  const shown = [...$("#list").querySelectorAll("a.row")];
+  shown.forEach((a) => { const on = S.sel.has(rowId(a)); a.classList.toggle("sel", on); a.setAttribute("role", "checkbox"); a.setAttribute("aria-checked", on); });
+  $("#seln").textContent = `เลือก ${S.sel.size}`;
+  $("#selall").textContent = `ทั้งหมด (${shown.length})`;
+  $("#selall").disabled = !shown.length; $("#selno").disabled = $("#selgo").disabled = !S.sel.size;
+}
 async function drawList() {
   const box = $("#list"); if (!box) return;
   if (S.f.st === "done") {
     box.innerHTML = `<label for="mon">เดือนที่เสร็จ</label><select id="mon">${monOpts(doneMon)}</select><div id="dl"><p class="muted center">กำลังโหลด…</p></div>`;
     $("#mon").onchange = (e) => { doneMon = e.target.value; drawList(); };
-    try { const ts = (await loadDone(doneMon)).filter(matchF); if ($("#dl")) $("#dl").innerHTML = rows(ts, true, "ไม่มีงานที่เสร็จในเดือนนี้"); }
+    try { const ts = (await loadDone(doneMon)).filter(matchF); if ($("#dl")) $("#dl").innerHTML = rows(ts, true, "ไม่มีงานที่เสร็จในเดือนนี้"); markPicked(); }
     catch (e) { if ($("#dl")) $("#dl").innerHTML = `<p class="msg">${esc(errText(e))}</p>`; }
+    markPicked();
     return;
   }
   const ts = openTasks().filter(matchF).filter(TESTS[S.f.st]).sort(rank);
   const top = (t) => chain(t.loc)[0]?.id || "", order = S.cfg.locs.map((l) => l.id), ids = [...new Set(ts.map(top))].sort((a, b) => order.indexOf(a) - order.indexOf(b));
   box.innerHTML = ids.length ? ids.map((l) => { const g = ts.filter((t) => top(t) === l); return `<section class="grp"><h3>${esc(nm("locs", l) || "ไม่ระบุสถานที่")} <span class="muted">${g.length}</span></h3><div class="rows">${rows(g, (t) => t.loc !== l)}</div></section>`; }).join("")
     : `<p class="muted center">${openTasks().length ? "ไม่มีงานตามที่เลือก" : S.me.role === "exec" ? "ยังไม่มีงานค้าง" : "ยังไม่มีงานค้าง กด ＋ เพื่อสร้างงาน"}</p>`;
+  markPicked();
 }
 
 function renderMine() {
@@ -1364,51 +1385,138 @@ async function buildReport(ts, label, withCm, step) {
   if (P.y > PM) await P.flush();
   return { pages: P.pages, pdf: await makePdf(P.pages), missing };
 }
-let repUrls = [];
+const FMTS = [["pdf", "PDF"], ["xls", "Excel"], ["line", "ข้อความ LINE"]];
+let repUrls = [], repFmt = "pdf";
 const repClear = () => { repUrls.forEach((u) => URL.revokeObjectURL(u)); repUrls = []; const o = $("#rout"); if (o) o.innerHTML = ""; };
 async function renderReport() {
   repClear();
-  const st = S.f.st;
-  view.innerHTML = `<section class="card" id="rep"><h2>รายงาน PDF</h2><p class="muted">กำลังโหลด…</p></section>`;
+  const st = S.f.st, chosen = S.picking && S.sel.size > 0;
+  view.innerHTML = `<section class="card" id="rep"><h2>ส่งออกงาน</h2><p class="muted">กำลังโหลด…</p></section>`;
   let all;
-  try { all = st === "done" ? await loadDone(doneMon) : openTasks().filter(TESTS[st]).sort(rank); }
+  try { all = chosen ? [] : st === "done" ? await loadDone(doneMon) : openTasks().filter(TESTS[st]).sort(rank); }
   catch (e) { view.innerHTML = `<section class="card"><p class="msg">${esc(errText(e))}</p><a href="#/">กลับ</a></section>`; return; }
   if (location.hash !== "#/report") return;
-  all = all.filter(matchF);
+  // ที่เลือกจากหน้าหลัก ใช้ข้อมูลล่าสุด และตัดงานที่ถูกลบออก
+  all = chosen ? [...S.sel].map(([id, t]) => findTask(id) || t).filter((t) => t && !t.delAt).sort(rank) : all.filter(matchF);
   const ts = all.filter((t) => !t.lim), locked = all.length - ts.length;
-  const label = { open: "งานค้าง", late: "งานเลยกำหนด", stuck: "งานติดปัญหา", wait: "งานรอมอบหมาย", done: `งานที่เสร็จ ${dfmt(new Date(doneMon + "-01T00:00"), { month: "long", year: "numeric" })}` }[st];
-  view.innerHTML = `<section class="card" id="rep"><h2>รายงาน PDF</h2><p>${esc(label)} ตามตัวกรองหน้าหลัก · เอาเครื่องหมายออกจากงานที่ไม่ต้องการส่ง</p>
+  const label = chosen ? "งานที่เลือก" : { open: "งานค้าง", late: "งานเลยกำหนด", stuck: "งานติดปัญหา", wait: "งานรอมอบหมาย", done: `งานที่เสร็จ ${dfmt(new Date(doneMon + "-01T00:00"), { month: "long", year: "numeric" })}` }[st];
+  view.innerHTML = `<section class="card" id="rep"><h2>ส่งออกงาน</h2><p>${esc(label)}${chosen ? "" : " ตามตัวกรองหน้าหลัก"} · เอาเครื่องหมายออกจากงานที่ไม่ต้องการส่ง</p>
     ${locked ? `<p class="note">ไม่รวมงาน 🔒 ${locked} งาน</p>` : ""}
     ${ts.length ? `<label class="ck"><span><b>เลือกทั้งหมด</b></span><input type="checkbox" id="rall" checked></label>
     <div class="replist">${ts.map((t) => `<label class="ck"><span>${esc(t.t)}<br><span class="sub">${esc(path(t.loc))} · ${ST[t.st]}${t.ph.length ? ` · รูป ${t.ph.length}` : ""}</span></span><input type="checkbox" data-r="${t.id}" checked></label>`).join("")}</div>
-    <label class="ck"><span>ใส่ความเห็นในงานด้วย</span><input type="checkbox" id="rcm"></label>
-    <button class="btn pri" id="rgo"></button>` : `<p class="muted">ไม่มีงานตามที่เลือก ลองเปลี่ยนตัวกรองที่หน้าหลัก</p>`}
+    <div class="chips" id="fmts">${FMTS.map(([k, v]) => chip(repFmt === k, `data-fmt="${k}"`, v)).join("")}</div>
+    <div id="ropt"></div><button class="btn pri" id="rgo"></button>` : `<p class="muted">ไม่มีงานตามที่เลือก ลองเลือกงานหรือเปลี่ยนตัวกรองที่หน้าหลัก</p>`}
     <div id="rout"></div><a href="#/">กลับหน้าหลัก</a></section>`;
   if (!ts.length) return;
   const boxes = [...view.querySelectorAll("[data-r]")], picked = () => ts.filter((t, i) => boxes[i].checked);
-  const count = () => { const n = picked().length; $("#rgo").textContent = `สร้าง PDF (${n} งาน)`; $("#rgo").disabled = !n; $("#rall").checked = n === ts.length; repClear(); };
+  const count = () => { const n = picked().length; $("#rgo").textContent = `สร้าง ${{ pdf: "PDF", xls: "ไฟล์ Excel", line: "ข้อความ" }[repFmt]} (${n} งาน)`; $("#rgo").disabled = !n; $("#rall").checked = n === ts.length; repClear(); };
+  const opt = () => {
+    $("#ropt").innerHTML = repFmt === "pdf" ? `<label class="ck"><span>ใส่ความเห็นในงานด้วย</span><input type="checkbox" id="rcm"></label>`
+      : repFmt === "line" ? `<label class="ck"><span>ใส่รายละเอียดแต่ละงาน (ข้อความยาวขึ้น)</span><input type="checkbox" id="rfull"></label>` : `<p class="sub">ไฟล์ .xlsx เป็นตาราง ไม่มีรูป</p>`;
+    view.querySelectorAll("#ropt input").forEach((c) => c.onchange = repClear);
+    count();
+  };
   $("#rall").onchange = (e) => { boxes.forEach((b) => b.checked = e.target.checked); count(); };
   boxes.forEach((b) => b.onchange = count);
-  $("#rcm").onchange = repClear;
-  count();
+  view.querySelectorAll("[data-fmt]").forEach((b) => b.onclick = () => { repFmt = b.dataset.fmt; view.querySelectorAll("[data-fmt]").forEach((x) => { x.classList.toggle("on", x === b); x.setAttribute("aria-pressed", x === b); }); opt(); });
+  opt();
   $("#rgo").onclick = (e) => run(e.target, async () => {
     repClear();
     const sel = picked(), out = $("#rout");
+    if (repFmt === "line") return lineOut(out, sel, label, $("#rfull").checked);
+    if (repFmt === "xls") return fileOut(out, new File([makeXlsx(xlsRows(sel))], `GA360-${today()}.xlsx`, { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }), "Excel", `<p><b>เสร็จแล้ว ${sel.length} งาน</b></p>`);
     out.innerHTML = `<p class="muted" role="status">กำลังสร้าง…</p>`;
     let r;
     try { r = await buildReport(sel, label, $("#rcm").checked, (i) => { out.firstChild.textContent = `กำลังสร้าง ${i}/${sel.length}`; }); }
     catch (er) { out.innerHTML = ""; throw er; }
     if (!out.isConnected) return;
-    const file = new File([r.pdf], `GA360-report-${today()}.pdf`, { type: "application/pdf" });
-    const url = URL.createObjectURL(file), can = !!navigator.canShare?.({ files: [file] });
-    repUrls = [url, ...r.pages.map((p) => URL.createObjectURL(p))];
-    out.innerHTML = `${r.missing ? `<p class="msg">มีรูป ${r.missing} รูปโหลดไม่ได้ ต่อเน็ตแล้วสร้างใหม่</p>` : ""}<p><b>เสร็จแล้ว ${r.pages.length} หน้า</b></p>
-      ${can ? `<button class="btn pri" id="rsh">ส่งไฟล์ (เลือก LINE)</button>` : `<p class="note">เครื่องนี้ส่งไฟล์จากแอปตรงๆ ไม่ได้ ให้กดบันทึกไฟล์ แล้วแนบในแชท LINE</p>`}
-      <a class="btn${can ? "" : " pri"}" id="rdl" href="${url}" download="${file.name}">บันทึกไฟล์ PDF</a>
-      <div class="reppv">${repUrls.slice(1).map((u, i) => `<img src="${u}" alt="หน้า ${i + 1}">`).join("")}</div>`;
-    if (can) $("#rsh").onclick = () => navigator.share({ files: [file] }).catch((er) => { if (er.name !== "AbortError") toast("ส่งไม่ได้ กดบันทึกไฟล์แล้วแนบใน LINE แทน"); });
-    out.scrollIntoView({ behavior: "smooth" });
+    repUrls = r.pages.map((p) => URL.createObjectURL(p));
+    fileOut(out, new File([r.pdf], `GA360-report-${today()}.pdf`, { type: "application/pdf" }), "PDF",
+      `${r.missing ? `<p class="msg">มีรูป ${r.missing} รูปโหลดไม่ได้ ต่อเน็ตแล้วสร้างใหม่</p>` : ""}<p><b>เสร็จแล้ว ${r.pages.length} หน้า</b></p>`,
+      `<div class="reppv">${repUrls.map((u, i) => `<img src="${u}" alt="หน้า ${i + 1}">`).join("")}</div>`);
   });
+}
+// ปุ่มส่ง/บันทึกไฟล์ (บางชนิดไฟล์ เช่น Excel มือถือ Android ไม่ให้แอปเว็บส่งตรง จึงเหลือปุ่มบันทึก)
+function fileOut(out, file, kind, head, tail = "") {
+  const url = URL.createObjectURL(file), can = !!navigator.canShare?.({ files: [file] });
+  repUrls.push(url);
+  out.innerHTML = `${head}${can ? `<button class="btn pri" id="rsh">ส่งไฟล์ (เลือก LINE)</button>` : `<p class="note">เครื่องนี้ส่งไฟล์ ${kind} จากแอปตรงๆ ไม่ได้ ให้กดบันทึกไฟล์ แล้วแนบในแชท LINE</p>`}
+    <a class="btn${can ? "" : " pri"}" id="rdl" href="${url}" download="${file.name}">บันทึกไฟล์ ${kind}</a>${tail}`;
+  if (can) $("#rsh").onclick = () => navigator.share({ files: [file] }).catch((er) => { if (er.name !== "AbortError") toast("ส่งไม่ได้ กดบันทึกไฟล์แล้วแนบใน LINE แทน"); });
+  out.scrollIntoView({ behavior: "smooth" });
+}
+
+// ---------- ข้อความ LINE ----------
+// แบ่งเป็นส่วนๆ ไม่ให้ยาวเกิน 1 ข้อความ โดยไม่ตัดกลางงาน
+const LINE_MAX = 4500;
+function lineParts(ts, label, full) {
+  const blocks = ts.map((t, i) => {
+    const info = [path(t.loc), ST[t.st] + (late(t) ? " เลยกำหนด" : ""), t.to ? who(t.to) : "รอมอบหมาย", t.due ? "กำหนด " + fDate(t.due) : ""].filter(Boolean).join(" · ");
+    const more = [t.st === "stuck" && t.why ? `ติด: ${t.why}` : "", full && t.d ? t.d : ""].filter(Boolean).join("\n");
+    return `${i + 1}. ${t.urg && t.open ? "[ด่วน] " : ""}${t.t}\n${info}${more ? "\n" + more : ""}`.slice(0, LINE_MAX - 200);
+  });
+  const parts = [];
+  let cur = `📋 ${label} ${ts.length} งาน (${fDay(new Date())})`;
+  for (const b of blocks) {
+    if (cur.length + b.length + 2 > LINE_MAX - 20) { parts.push(cur); cur = b; }
+    else cur += "\n\n" + b;
+  }
+  parts.push(cur);
+  return parts.length > 1 ? parts.map((p, i) => `(${i + 1}/${parts.length})\n${p}`) : parts;
+}
+function lineOut(out, ts, label, full) {
+  const parts = lineParts(ts, label, full), n = parts.length;
+  out.innerHTML = `<p><b>${n > 1 ? `ข้อความยาว แบ่งเป็น ${n} ส่วน ส่งทีละส่วนตามลำดับ` : "ข้อความพร้อมส่ง"}</b></p>` + parts.map((p, i) => `<div class="lpart"><p class="sub">${n > 1 ? `ส่วนที่ ${i + 1} · ` : ""}${p.length.toLocaleString("en-US")} ตัวอักษร</p><pre>${esc(p)}</pre>
+    <div class="acts"><button class="btn pri" data-send="${i}">ส่ง (เลือก LINE)</button><button class="btn" data-copy="${i}">คัดลอก</button></div></div>`).join("");
+  const copy = (i) => navigator.clipboard.writeText(parts[i]).then(() => toast("คัดลอกแล้ว วางใน LINE ได้เลย"), () => toast("คัดลอกไม่ได้ กดค้างที่ข้อความแล้วคัดลอกเอง"));
+  out.querySelectorAll("[data-copy]").forEach((b) => b.onclick = () => copy(+b.dataset.copy));
+  out.querySelectorAll("[data-send]").forEach((b) => b.onclick = () => {
+    const i = +b.dataset.send, url = "https://line.me/R/share?text=" + encodeURIComponent(parts[i]);
+    const done = () => { b.textContent = "ส่งแล้ว ✓ (ส่งอีกครั้ง)"; };
+    if (navigator.share) return navigator.share({ text: parts[i] }).then(done, (er) => { if (er.name !== "AbortError") copy(i); });
+    // ลิงก์ยาวเกินไป LINE จะตัดข้อความ จึงให้คัดลอกแทน
+    if (url.length > 4000) return copy(i);
+    window.open(url, "_blank", "noopener"); done();
+  });
+  out.scrollIntoView({ behavior: "smooth" });
+}
+
+// ---------- ไฟล์ Excel ----------
+function xlsRows(ts) {
+  const day = (ms) => ms ? fTime(ms) : "";
+  return [["ลำดับ", "ชื่องาน", "รายละเอียด", "ประเภทงาน", "สถานที่", "แผนก", "ผู้รับผิดชอบ", "ผู้สั่งงาน", "สร้างเมื่อ", "กำหนดเสร็จ", "สถานะ", "ติดอะไรอยู่", "ด่วน", "เสร็จเมื่อ", "จำนวนรูป"],
+    ...ts.map((t, i) => [i + 1, t.t, t.d, nm("types", t.type), path(t.loc), deptName(t.dept), t.to ? who(t.to) : "รอมอบหมาย", who(t.by), day(t.at), t.due ? fDate(t.due) : "", ST[t.st] + (late(t) ? " (เลยกำหนด)" : ""), t.why, t.urg ? "ด่วน" : "", day(t.doneAt), t.ph.length])];
+}
+// .xlsx คือไฟล์ zip ของ XML · เก็บแบบไม่บีบอัด จึงไม่ต้องใช้ไลบรารี
+const CRC = Array.from({ length: 256 }, (_, n) => { for (let k = 0; k < 8; k++) n = n & 1 ? 0xEDB88320 ^ (n >>> 1) : n >>> 1; return n >>> 0; });
+function zip(files) {
+  const enc = new TextEncoder(), body = [], dir = [];
+  let at = 0, dirLen = 0;
+  const head = (sig, size, set) => { const v = new DataView(new ArrayBuffer(size)); v.setUint32(0, sig, true); set((o, x) => v.setUint16(o, x, true), (o, x) => v.setUint32(o, x, true)); return new Uint8Array(v.buffer); };
+  for (const [name, text] of files) {
+    const n = enc.encode(name), d = enc.encode(text);
+    let c = -1; for (const x of d) c = CRC[(c ^ x) & 255] ^ (c >>> 8); c = ~c >>> 0;
+    const local = head(0x04034b50, 30, (w, l) => { w(4, 20); w(6, 0x800); w(12, 33); l(14, c); l(18, d.length); l(22, d.length); w(26, n.length); });
+    const cen = head(0x02014b50, 46, (w, l) => { w(4, 20); w(6, 20); w(8, 0x800); w(14, 33); l(16, c); l(20, d.length); l(24, d.length); w(28, n.length); l(42, at); });
+    body.push(local, n, d); dir.push(cen, n);
+    at += 30 + n.length + d.length; dirLen += 46 + n.length;
+  }
+  const end = head(0x06054b50, 22, (w, l) => { w(8, files.length); w(10, files.length); l(12, dirLen); l(16, at); });
+  return new Blob([...body, ...dir, end]);
+}
+function makeXlsx(rows) {
+  const x = (v) => String(v ?? "").replace(/[\u0000-\u0008\u000B-\u001F\uFFFE\uFFFF]/g, "").replace(/[&<>"]/g, (c) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const cell = (v, head) => typeof v === "number" ? `<c s="1"><v>${v}</v></c>` : `<c t="inlineStr" s="${head ? 2 : 1}"><is><t xml:space="preserve">${x(v)}</t></is></c>`;
+  const W = [7, 32, 40, 16, 28, 16, 18, 18, 18, 14, 18, 24, 8, 18, 10];
+  const XML = '<?xml version="1.0" encoding="UTF-8" standalone="yes"?>', NS = "http://schemas.openxmlformats.org", DOC = `${NS}/officeDocument/2006/relationships`, CT = "application/vnd.openxmlformats-officedocument.spreadsheetml";
+  return zip([
+    ["[Content_Types].xml", `${XML}<Types xmlns="${NS}/package/2006/content-types"><Default Extension="rels" ContentType="application/vnd.openxmlformats-package.relationships+xml"/><Default Extension="xml" ContentType="application/xml"/><Override PartName="/xl/workbook.xml" ContentType="${CT}.sheet.main+xml"/><Override PartName="/xl/worksheets/sheet1.xml" ContentType="${CT}.worksheet+xml"/><Override PartName="/xl/styles.xml" ContentType="${CT}.styles+xml"/></Types>`],
+    ["_rels/.rels", `${XML}<Relationships xmlns="${NS}/package/2006/relationships"><Relationship Id="rId1" Type="${DOC}/officeDocument" Target="xl/workbook.xml"/></Relationships>`],
+    ["xl/workbook.xml", `${XML}<workbook xmlns="${NS}/spreadsheetml/2006/main" xmlns:r="${DOC}"><sheets><sheet name="GA360" sheetId="1" r:id="rId1"/></sheets></workbook>`],
+    ["xl/_rels/workbook.xml.rels", `${XML}<Relationships xmlns="${NS}/package/2006/relationships"><Relationship Id="rId1" Type="${DOC}/worksheet" Target="worksheets/sheet1.xml"/><Relationship Id="rId2" Type="${DOC}/styles" Target="styles.xml"/></Relationships>`],
+    ["xl/styles.xml", `${XML}<styleSheet xmlns="${NS}/spreadsheetml/2006/main"><fonts count="2"><font><sz val="11"/><name val="Calibri"/></font><font><b/><sz val="11"/><name val="Calibri"/></font></fonts><fills count="2"><fill><patternFill patternType="none"/></fill><fill><patternFill patternType="gray125"/></fill></fills><borders count="1"><border/></borders><cellStyleXfs count="1"><xf/></cellStyleXfs><cellXfs count="3"><xf/><xf applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf><xf fontId="1" applyFont="1" applyAlignment="1"><alignment vertical="top" wrapText="1"/></xf></cellXfs></styleSheet>`],
+    ["xl/worksheets/sheet1.xml", `${XML}<worksheet xmlns="${NS}/spreadsheetml/2006/main"><sheetViews><sheetView workbookViewId="0"><pane ySplit="1" topLeftCell="A2" activePane="bottomLeft" state="frozen"/></sheetView></sheetViews><cols>${W.map((w, i) => `<col min="${i + 1}" max="${i + 1}" width="${w}" customWidth="1"/>`).join("")}</cols><sheetData>${rows.map((r, i) => `<row>${r.map((v) => cell(v, !i)).join("")}</row>`).join("")}</sheetData></worksheet>`],
+  ]);
 }
 
 // ---------- แชร์แอป ----------
