@@ -9,9 +9,10 @@ import { initializeFirestore, persistentLocalCache, persistentMultipleTabManager
   from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
 import { firebaseConfig } from "./firebase-config.js";
 
-const APP_VERSION = "1.30";
+const APP_VERSION = "1.31";
 // บันทึกเวอร์ชันสำหรับผู้พัฒนา ไม่แสดงในแอป
 const CHANGELOG = [
+  ["1.31", "หน้าหลัก: เลือก Area แล้วมีแถวที่ 2 ให้เลือกสาขาหรือรายการย่อยของ Area นั้น"],
   ["1.30", "หน้าแก้ไขผู้ใช้บอกเหตุผลเมื่อตั้งสิทธิ์ตามสถานที่ไม่ได้ เช่น เป็นผู้ดูแล"],
   ["1.29", "ตั้งสิทธิ์รายคน: มีปุ่มเลือกทั้ง Area ได้ในแตะเดียว"],
   ["1.28", "ผู้ดูแลตั้งได้ว่าผู้ใช้แต่ละคนเห็นงานของสถานที่ไหน และแก้ได้ทุกงานที่ไหน (ต้อง Publish firestore.rules)"],
@@ -61,6 +62,7 @@ const HELP = [
     <p>งานที่มี 🔒 เห็นเฉพาะคนที่ผู้ดูแลเลือกไว้ · ผู้ดูแลตั้งเพิ่มรายคนได้ว่าเห็นงานของสถานที่ไหน และแก้ได้ทุกงานที่ไหน ดูของตัวเองได้ที่หน้าตั้งค่า</p>`],
   ["สร้างและมอบงาน", `<p>แถบล่างซ้ายสุดคือ <b>＋ สร้างงาน</b> · กดปุ่ม <b>🏠</b> ตรงกลางเพื่อกลับหน้าหลักได้ทุกเมื่อ</p><p>กด <b>＋</b> กรอกชื่องานกับสถานที่ เลือกประเภทงาน (ไม่เลือกก็ได้) (แตะช่องแล้วแตะรายการ ค่าลงช่องทันที · เลือกทีละระดับ หยุดที่ระดับไหนก็ได้) แล้วเลือกผู้รับผิดชอบ ถ้าไม่เลือก งานจะไปอยู่ที่ <b>รอมอบหมาย</b> ให้หัวหน้ามอบต่อ แผนกของงานตามแผนกของผู้รับผิดชอบเสมอ</p>`],
   ["กรองงาน", `<ul><li><b>ปุ่มพื้นที่ (แถวบนสุด):</b> แตะชื่อ Area เพื่อดูเฉพาะพื้นที่นั้น แตะซ้ำหรือแตะ <b>ทุกพื้นที่</b> เพื่อกลับมาดูทั้งหมด · Area ที่เพิ่มในตั้งค่าจะขึ้นเอง</li>
+    <li><b>แถวที่ 2:</b> เลือก Area แล้ว รายการย่อยของ Area นั้น (เช่น สาขา) จะโผล่ใต้แถวแรก แตะเพื่อดูเฉพาะที่นั้น แตะซ้ำหรือแตะ <b>ทั้งหมด</b> เพื่อกลับมาดูทั้ง Area</li>
     <li><b>ตัวกรอง:</b> ปุ่มรูปกรวยข้างช่องค้นหา (เป็นสีน้ำเงินเมื่อกรองอยู่) กดแล้วเลือกกลุ่ม <b>สถานที่</b> <b>ประเภทงาน</b> <b>ส่วน/แผนก</b> หรือ <b>ผู้รับผิดชอบ</b> ติ๊กได้หลายรายการ ใช้พร้อมกันได้</li>
     <li>ในแผง <b>สีน้ำเงิน</b> = ชั้นที่กำลังเปิดเลือกอยู่ · <b>รูปกรวย</b> หลังชื่อกลุ่ม = กลุ่มนั้นมีการกรองค้างอยู่</li>
     <li><b>ล้าง</b> = เลิกกรองกลุ่มที่เปิดอยู่ (ถ้าไม่ได้เปิดกลุ่มไหน ล้างทุกกลุ่ม) · <b>ปิด</b> = ถอยทีละชั้น เช่น รายการย่อยของสถานที่ → กลุ่ม → แผงตัวกรอง โดยยังกรองอยู่</li>
@@ -615,7 +617,13 @@ function closeLevel() {
 function areaRow() {
   const areas = shownLocs().filter((l) => !byId("locs", l.pa)), f = S.f;
   if (!areas.length) return "";
-  return `<div class="chips areas">${chip(!f.loc.length, 'data-a=""', "ทุกพื้นที่")}${areas.map((a) => chip(f.loc.some((id) => chain(id)[0]?.id === a.id), `data-a="${a.id}"`, esc(a.name))).join("")}</div>`;
+  return `<div class="chips areas">${chip(!f.loc.length, 'data-a=""', "ทุกพื้นที่")}${areas.map((a) => chip(f.loc.some((id) => chain(id)[0]?.id === a.id), `data-a="${a.id}"`, esc(a.name))).join("")}</div>${subRow()}`;
+}
+// แถวที่ 2: รายการย่อยชั้นถัดไปของ Area ที่เลือก (แสดงเมื่อเลือกอยู่ Area เดียวและมีรายการย่อย)
+function subRow() {
+  const f = S.f, tops = [...new Set(f.loc.map((id) => chain(id)[0]?.id).filter(Boolean))], subs = tops.length === 1 ? shownLocs().filter((l) => l.pa === tops[0]) : [];
+  if (!subs.length) return "";
+  return `<div class="chips areas subs" data-of="${tops[0]}">${chip(f.loc.includes(tops[0]), `data-b="${tops[0]}"`, "ทั้งหมด")}${subs.map((l) => chip(f.loc.some((id) => chain(id).some((x) => x.id === l.id)), `data-b="${l.id}"`, esc(l.name))).join("")}</div>`;
 }
 // ปุ่มหลักเป็นรูปกรวยอย่างเดียว ติดสีเมื่อกรองอยู่หรือแผงเปิดอยู่
 const filterBtn = () => { const used = FILTERS.some(([key]) => S.f[key].length); return chip(used || S.f.box, `id="fm" aria-expanded="${S.f.box}" aria-label="ตัวกรอง${used ? " (กรองอยู่)" : ""}"`, funnel(true, "")); };
@@ -629,12 +637,15 @@ function filterBox() {
 }
 function renderList() {
   const f = S.f, base = openTasks().filter(matchF), n = (k) => base.filter(TESTS[k]).length, k = f.box ? f.panel : "";
-  const x = view.querySelector(".areas")?.scrollLeft || 0;
+  const x = view.querySelector(".areas")?.scrollLeft || 0, sub = view.querySelector(".subs"), sx = sub?.scrollLeft || 0, of = sub?.dataset.of;
   view.innerHTML = `<div class="tools">${areaRow()}<div class="srow"><input type="search" id="q" placeholder="ค้นหางาน สถานที่ ชื่อคน" aria-label="ค้นหา" value="${esc(f.txt)}">${filterBtn()}</div>
     ${filterBox()}
     <div class="chips">${[["open", "ค้าง"], ["late", "เลยกำหนด"], ["stuck", "ติดปัญหา"], ["wait", "รอมอบหมาย"]].map(([k, t]) => chip(f.st === k, `data-st="${k}"`, `${t} ${n(k)}`)).join("")}${chip(f.st === "done", 'data-st="done"', "เสร็จ")}${chip(f.urg, 'id="fu"', "เฉพาะงานด่วน")}</div></div><div id="list"></div>`;
   if (x) view.querySelector(".areas").scrollLeft = x;
+  const sub2 = view.querySelector(".subs"); if (sx && sub2?.dataset.of === of) sub2.scrollLeft = sx;
   view.querySelectorAll("[data-a]").forEach((b) => b.onclick = () => { const id = b.dataset.a; setLocs(!id || (f.loc.length === 1 && f.loc[0] === id) ? [] : [id]); });
+  // แตะซ้ำที่รายการย่อย = กลับไปดูทั้ง Area
+  view.querySelectorAll("[data-b]").forEach((b) => b.onclick = () => { const id = b.dataset.b; setLocs([f.loc.length === 1 && f.loc[0] === id ? sub2.dataset.of : id]); });
   $("#fm").onclick = () => { f.box = !f.box; renderList(); };
   if ($("#fx")) $("#fx").onclick = closeLevel;
   if ($("#fc")) $("#fc").onclick = () => { (k ? [k] : FILTERS.map(([key]) => key)).forEach((key) => { if (key !== "loc") f[key] = []; }); !k || k === "loc" ? setLocs([]) : renderList(); };

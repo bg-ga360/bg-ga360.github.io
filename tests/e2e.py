@@ -150,6 +150,13 @@ try:
     ck("กรองรายการย่อย ปุ่ม Area ยังไฮไลท์","on" in cls(f"[data-a='{ho}']"))
     g.screenshot(path="s17.png",full_page=True); g.click("[data-a='']"); g.click(f"[data-a='{ho}']"); g.click(f"[data-a='{ho}']"); g.wait_for_timeout(150); ck("แตะ Area ซ้ำ = เลิกกรอง","แทนผู้บริหาร" in g.inner_text("#list") and "กรองอยู่" not in g.get_attribute("#fm","aria-label"))
     g.click("#fm")
+    # ---------- v1.31 แถวที่ 2 รายการย่อยของ Area ----------
+    ck("ยังไม่เลือก Area ไม่มีแถวที่ 2",g.locator(".subs").count()==0)
+    g.click(f"[data-a='{ho}']"); g.wait_for_timeout(150); ck("เลือก Area มีแถวที่ 2",g.locator(f".subs [data-b='{br}']").count()==1 and on(f".subs [data-b='{ho}']"))
+    g.click(f"[data-b='{br}']"); g.wait_for_timeout(150); ck("แตะสาขา กรองและไฮไลท์",on(f"[data-b='{br}']") and not on(f".subs [data-b='{ho}']") and on(f".areas [data-a='{ho}']") and "เปลี่ยนหลอดไฟ" in g.inner_text("#list"))
+    g.screenshot(path="sub.png")
+    g.click(f"[data-b='{br}']"); g.wait_for_timeout(150); ck("แตะสาขาซ้ำ = ทั้ง Area",on(f".subs [data-b='{ho}']") and not on(f"[data-b='{br}']"))
+    g.click("[data-a='']"); g.wait_for_timeout(150); ck("ทุกพื้นที่ ซ่อนแถวที่ 2",g.locator(".subs").count()==0)
     go("#/settings")
     def edit(i):
         if not g.is_visible(f"[data-ed='locs|{i}']"): g.click("[data-k=locs] summary")
